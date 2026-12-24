@@ -181,6 +181,19 @@ def exercise(url, folder, proof=None):
             call(page, "get_skill", {"recipe": "syntax"})["templates"]["syntax"]
             == skill["templates"]["syntax"]
         )
+        for preset, active in {
+            "codeshape-neural": ["codeshape", "prose-reader"],
+            "codeshape": ["codeshape"],
+        }.items():
+            page.goto(f"{url}?preset={preset}")
+            ready()
+            page.wait_for_function(
+                "document.querySelector('#fit').disabled === false", timeout=90000
+            )
+            assert call(page, "list_plugins")["activeMix"] == active
+            text = page.locator("#editor").input_value()
+            words = call(page, "test_text", {"text": text})["words"]
+            print("Preset", preset, [(w["word"], w["rendered"]) for w in words])
         assert not failures and not errors, (failures, errors)
         print("Offline reload OK", flush=True)
         browser.close()

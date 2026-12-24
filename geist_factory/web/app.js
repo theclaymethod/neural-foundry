@@ -75,11 +75,12 @@ $('size').addEventListener('valuechange', ({ detail }) => {
   sizes[view] = detail.value
   editor.style.setProperty('--size', detail.value + 'px')
 })
-$('tabs').addEventListener('valuechange', ({ detail }) => {
-  if (detail.value === 'inspect') return
-  view = detail.value
+function show(tab) {
+  if (tab === 'inspect') return
+  view = tab
   resize()
-})
+}
+$('tabs').addEventListener('valuechange', ({ detail }) => show(detail.value))
 resize()
 
 let generation = 0,
@@ -579,7 +580,7 @@ async function train({
     $('fit').disabled = false
   }
 }
-$('fit').onclick = async () => {
+async function fitAndMix() {
   const values = Object.fromEntries(
     Array.from($('classes').querySelectorAll('textarea'), (e) => [
       e.name,
@@ -607,6 +608,7 @@ $('fit').onclick = async () => {
     announce(e)
   }
 }
+$('fit').onclick = fitAndMix
 editor.addEventListener('input', () => {
   editor.dataset.edited = 'true'
   $('samples').value = ''
@@ -704,7 +706,42 @@ register(keys, {
   },
   test_text: testText,
 })
-compile().catch(announce)
+
+// Links such as /?preset=codeshape-neural open a ready-made setup.
+const presets = {
+  mega: {},
+  codeshape: {
+    mix: ['codeshape'],
+    text: 'If API usage is 95%, ping @alex.\nHowever, the queryParser is "ready".\nIt is probably 10x (roughly $40).',
+  },
+  'codeshape-neural': {
+    mix: ['codeshape'],
+    dataset: 'prose',
+    text: 'If API usage is 95%, we use the resolver.\nThe decoder can ideally make 9 gigajoules.\nThereof "it" is purportedly quiet.',
+  },
+  voice: { dataset: 'corporate' },
+  syntax: { dataset: 'code' },
+  legal: { dataset: 'legal' },
+}
+async function openPreset() {
+  const requested = new URLSearchParams(location.search).get('preset')
+  const preset = Object.hasOwn(presets, requested) ? presets[requested] : {}
+  if (preset.mix)
+    for (const [key] of recipes) $(key).checked = preset.mix.includes(key)
+  if (preset.dataset) {
+    $('preset').value = preset.dataset
+    loadDataset()
+    $('tabs').value = 'train'
+    show('train')
+    if ((await hardware).backend !== 'unavailable') await fitAndMix()
+  }
+  if (preset.text) {
+    editor.value = preset.text
+    $('samples').value = ''
+  }
+  if (!build) await compile()
+}
+openPreset().catch(announce)
 
 offlineReady.then(
   () => {

@@ -43,6 +43,17 @@ Scores come from 120-epoch, 64-state Chrome WebGPU runs on Apple Metal. The word
 
 The GPU computes the forward pass, gradients and updates. The browser clusters the learned state space, refines the transitions against the training words, then passes the integer model to a browser worker running the same Python compiler and fontTools in Pyodide. WebAssembly encodes WOFF2. Models and custom fonts stay in the tab. Save your files before reloading. An explicit CPU fallback is available when the browser lacks WebGPU.
 
+Link straight to a setup with a `preset` query. Dataset presets open the studio, fit on load and stay ready to edit and retrain.
+
+| Link | Opens |
+| --- | --- |
+| `/?preset=mega` | the specimen with all seven plugins |
+| `/?preset=codeshape` | the specimen with CodeShape alone |
+| `/?preset=codeshape-neural` | the studio with CodeShape and the prose dataset |
+| `/?preset=voice` | the studio with the corporate slop dataset |
+| `/?preset=syntax` | the studio with the code syntax dataset |
+| `/?preset=legal` | the studio with the legal redline dataset |
+
 Use **CodeShape** to color logic words, metrics, quotes, identifiers and caveats directly in the font. Combine it with a learned model for individual word categories. Choose **Custom font** to compile onto a licensed base, including the JetBrains Mono example in `geist_factory/assets/`.
 
 [Browser and WebMCP guide](skill/references/browser-training.md) · [Multiclass CLI](skill/references/recipes-and-cli.md#syntax-highlighters-and-custom-fonts)
