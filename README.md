@@ -2,7 +2,9 @@
 
 Compile inline charts, color swatches, shortcut keys, spoiler covers and word styles into one OpenType font. The original string stays editable. The browser needs only the font and CSS.
 
-**100% in your browser · Works offline**
+**Train your own neural font. 100% offline in your browser.**
+
+Try it at [claytonkim.com/geist-foundry](https://claytonkim.com/geist-foundry).
 
 ![The Geist Foundry specimen with all seven plugins live in one font](proof/geist_foundry_refined_hero.png)
 
@@ -60,9 +62,17 @@ Use **CodeShape** to color logic words, metrics, quotes, identifiers and caveats
 
 A host model can start with `geist_factory_get_skill`. Its four ready-to-run templates cover a voice classifier, a six-class syntax highlighter, a CodeShape reader and a utility mega-font. Use the [training data guide](skill/references/training-data-generation.md) to replace the examples. Native WebMCP and the in-page bridge share the same five handlers.
 
+## Host it anywhere
+
+```sh
+geist-foundry export --base-path /geist-foundry --out site
+```
+
+This writes `site/geist-foundry/`, a static copy for any web root. Leave out `--base-path` to serve it from the root. The Service Worker caches every file on the first visit. Serve HTTPS, redirect `/geist-foundry` to `/geist-foundry/` and map `/architecture` to `architecture.html`. Cloudflare static assets do both by default. Send `Service-Worker-Allowed: /geist-foundry` with `sw.js` so the address without its trailing slash also opens offline.
+
 ## Verify offline compilation
 
-Install `python -m pip install -e '.[test]'` and use Chrome with hardware WebGPU. Run `pytest -q`. The Playwright check switches a fresh context offline, fits the four example datasets, exercises all four templates, verifies no requests during use, downloads both formats, loads a custom base and reloads from the Service Worker cache. It enables Chromium's WebMCP testing features and checks the registered tools against the page bridge where available. It compares HarfBuzz output and color tables against the Python build. Without Playwright the browser test skips. Set `GEIST_CHROME` for another installed Chromium channel. Set `GEIST_EXTRA_BASES` to additional local paths separated by the platform path separator.
+Install `python -m pip install -e '.[test]'` and use Chrome with hardware WebGPU. Run `pytest -q`. The Playwright check switches a fresh context offline, fits the four example datasets at the root and under a base path, exercises all four templates, verifies no requests during use, downloads both formats, loads a custom base and reloads from the Service Worker cache. It enables Chromium's WebMCP testing features and checks the registered tools against the page bridge where available. It compares HarfBuzz output and color tables against the Python build. Without Playwright the browser test skips. Set `GEIST_CHROME` for another installed Chromium channel. Set `GEIST_EXTRA_BASES` to additional local paths separated by the platform path separator.
 
 ## Make a family
 

@@ -1,14 +1,14 @@
-importScripts('/pyodide.js')
+importScripts('./pyodide.js')
 
 async function initialize() {
   const bytes = async (path) =>
     new Uint8Array(await (await fetch(path)).arrayBuffer())
   const [py, codec, archive, sans, mono] = await Promise.all([
-    loadPyodide({ indexURL: location.origin + '/' }),
-    import('/woff2.js'),
-    bytes('/compiler.zip'),
-    bytes('/sans.ttf'),
-    bytes('/mono.ttf'),
+    loadPyodide({ indexURL: new URL('.', location).href }),
+    import('./woff2.js'),
+    bytes('./compiler.zip'),
+    bytes('./sans.ttf'),
+    bytes('./mono.ttf'),
   ])
   py.unpackArchive(archive, 'zip')
   py.FS.writeFile('geist_factory/assets/geist.ttf', sans)

@@ -6,17 +6,17 @@
     <title>Geist Foundry</title>
     <meta
       name="description"
-      content="Compile, train and proof smart OpenType fonts entirely in your browser."
+      content="Train your own neural font. Compile, train and proof smart OpenType fonts 100% offline in your browser."
     />
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1000'%3E%3Cpath fill='%23171614' d='M0 0h1000v1000H0z'/%3E%3Cpath fill='%23f5f3ed' transform='translate(139 855) scale(1 -1)' d='M367-16Q266-16 193 31Q120 79 82 162Q43 245 43 354Q43 461 82 545Q122 629 196 678Q270 726 374 726Q464 726 526 695Q587 664 624 609Q661 554 676 482L540 475Q529 538 490 575Q452 613 375 613Q307 613 263 578Q220 543 199 485Q177 426 177 354Q177 280 198 222Q219 164 264 131Q308 97 376 97Q429 97 467 119Q505 141 527 180Q549 218 551 265H376V366H678V0H594L586 156L602 146Q591 98 557 62Q524 25 475 5Q425-16 367-16Z'/%3E%3C/svg%3E"
     />
-    <script src="/theme.js"></script>
-    <link rel="preload" href="/sans.ttf" as="font" crossorigin />
-    <link rel="stylesheet" href="/style.css" />
-    <link rel="stylesheet" href="/studio.css" />
-    <script type="module" src="/app.js"></script>
+    <script src="./theme.js"></script>
+    <link rel="preload" href="./sans.ttf" as="font" crossorigin />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./studio.css" />
+    <script type="module" src="./app.js"></script>
   </head>
   <body>
     <ui-tabs id="tabs" default-value="mix">
@@ -31,7 +31,7 @@
             ><button>WebMCP Inspector</button></ui-tabs-tab
           >
         </ui-tabs-list>
-        <a class="guide" href="/architecture">How it works</a>
+        <a class="guide" href="./architecture">How it works</a>
         <ui-segmented-control
           id="theme"
           class="segments"
@@ -46,7 +46,7 @@
         </ui-segmented-control>
       </header>
       <div class="colophon">
-        <strong>100% in your browser · Works offline</strong>
+        <strong>100% offline in your browser</strong>
         <span class="badge" id="offline" aria-live="polite"
           >Preparing offline cache…</span
         >

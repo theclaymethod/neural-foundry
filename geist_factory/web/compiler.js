@@ -1,6 +1,11 @@
 const cacheReady = (async () => {
   if (!navigator.serviceWorker) throw Error('Offline cache unavailable')
-  await navigator.serviceWorker.register('/sw.js')
+  // The wider scope keeps a mount reachable offline without its trailing slash.
+  // It needs a Service-Worker-Allowed header, so plain hosts use the default.
+  const scope = new URL('.', location).pathname.replace(/(.)\/$/, '$1')
+  await navigator.serviceWorker
+    .register('./sw.js', { scope })
+    .catch(() => navigator.serviceWorker.register('./sw.js'))
   await navigator.serviceWorker.ready
   if (!navigator.serviceWorker.controller)
     await new Promise((resolve) =>
@@ -10,7 +15,7 @@ const cacheReady = (async () => {
     )
 })()
 await cacheReady.catch(() => {})
-const worker = new Worker('/worker.js')
+const worker = new Worker('./worker.js')
 const pending = new Map()
 let serial = 0
 export const initialized = new Promise((resolve, reject) => {

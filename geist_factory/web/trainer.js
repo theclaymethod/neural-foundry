@@ -26,7 +26,7 @@ export const hardware = (async () => {
     gpu,
   }
 })()
-const shader = await (await fetch('/fit.wgsl')).text()
+const shader = await (await fetch('./fit.wgsl')).text()
 function initial() {
   let seed = 47
   return Float32Array.from({ length: P }, (_, j) => {

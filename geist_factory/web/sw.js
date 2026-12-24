@@ -1,4 +1,4 @@
-// CACHE and FILES are supplied by the static snapshot at startup.
+// The static snapshot supplies CACHE, BASE and FILES.
 self.addEventListener('install', (event) =>
   event.waitUntil(
     (async () => {
@@ -23,6 +23,8 @@ self.addEventListener('activate', (event) =>
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url)
   if (url.origin !== location.origin || event.request.method !== 'GET') return
+  if (url.pathname + '/' === BASE)
+    return event.respondWith(Response.redirect(BASE + url.search))
   event.respondWith(
     (async () => {
       const cached = await (await caches.open(CACHE)).match(url.pathname)

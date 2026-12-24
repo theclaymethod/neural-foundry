@@ -1,11 +1,11 @@
 @font-face {
   font-family: Sans;
-  src: url(/sans.ttf);
+  src: url(sans.ttf);
   font-weight: 100 900;
 }
 @font-face {
   font-family: Mono;
-  src: url(/mono.ttf);
+  src: url(mono.ttf);
   font-weight: 100 900;
 }
 :root {

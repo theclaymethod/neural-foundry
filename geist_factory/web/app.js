@@ -3,7 +3,7 @@ import { compileFont, offlineReady } from './compiler.js'
 import * as hb from './index.mjs'
 import { fit, hardware, classify, words } from './trainer.js'
 import { register } from './tools.js'
-const datasets = await (await fetch('/demo.json')).json()
+const datasets = await (await fetch('./demo.json')).json()
 let dataset = datasets[0],
   activePlugin,
   latest,

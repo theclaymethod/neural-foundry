@@ -30,6 +30,9 @@ def main():
     t.add_argument("--eval-negative", type=Path)
     cmd.add_parser("test")
     cmd.add_parser("serve").add_argument("--port", type=int, default=8930)
+    e = cmd.add_parser("export")
+    e.add_argument("--base-path", default="")
+    e.add_argument("--out", type=Path, default=Path("dist/site"))
     a = parser.parse_args()
     try:
         if a.command == "build":
@@ -91,6 +94,10 @@ def main():
             print(path)
         elif a.command == "test":
             run()
+        elif a.command == "export":
+            from .server import export
+
+            print(export(a.base_path.rstrip("/"), a.out))
         else:
             from .server import serve
 
