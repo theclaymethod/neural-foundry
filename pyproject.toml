@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "geist-factory"
+version = "0.1.0"
+description = "Compile composable smart typography into one OpenType font"
+requires-python = ">=3.11"
+dependencies = ["fonttools>=4.55","uharfbuzz>=0.44","brotli>=1.1","numpy>=1.26"]
+[project.scripts]
+geist-factory = "geist_factory.cli:main"
+[tool.setuptools.packages.find]
+include = ["geist_factory*"]
+[tool.setuptools.package-data]
+geist_factory = ["assets/*","web/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["geist_factory"]
+python_files = ["verify.py"]
+python_functions = ["verify_*"]

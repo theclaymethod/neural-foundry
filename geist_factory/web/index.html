@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Geist Factory</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script></head>
+<body>
+<header><h1>Geist Factory<span>.</span></h1><a href="/architecture">How it works ↗</a></header>
+<main>
+<aside>
+<h2>Mix plugins</h2>
+<div id="recipes"></div>
+<label class="field">Mark words or phrases<input id="words" value="leverage, circle back, synergy"></label>
+<label class="field">Marker style<select id="style"><option value="redline">Redline</option><option value="highlight">Highlighter</option><option value="ghost">Ghost</option><option value="strike">Strike</option></select></label>
+</aside>
+<section>
+<div class="toolbar">
+<select id="base" aria-label="Base font"><option value="sans">Geist Sans</option><option value="mono">Geist Mono</option></select>
+<select id="palette" aria-label="Palette"><option value="light">Light</option><option value="dark">Dark</option><option value="custom">Custom</option><option value="reveal">Reveal</option></select>
+<input type="color" aria-label="Custom accent" value="#ac64ea" id="accent" hidden>
+<div id="sets"></div>
+</div>
+<textarea aria-label="Font playground" id="editor" spellcheck="false" autocapitalize="off">Try #FF4F00 or #0a0 for the logo.
+Press [Cmd]+[K] to open the menu.
+Weekly visits [2,5,8,4,9] are up.
+Keep the launch date ||under wraps||.
+Can we circle back on synergy?
+Skip the hyperalignment.</textarea>
+<footer><output id="status">Compiling font…</output><div class="actions"><button id="copy" disabled>Copy CSS</button><a id="ttf" download="geist-mega.ttf">TTF ↓</a><a id="woff2" download="geist-mega.woff2">WOFF2 ↓</a></div></footer>
+</section></main>
+</body></html>

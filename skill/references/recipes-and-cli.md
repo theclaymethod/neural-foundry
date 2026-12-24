@@ -1,0 +1,63 @@
+# Recipes and CLI
+
+Run from an installed checkout. The commands below use POSIX shell syntax.
+
+```sh
+geist-factory build [--mix KEY ...] [--base sans|mono|PATH] [--name NAME] [--out DIR] \
+  [--words WORD ...] [--style redline|highlight|ghost|strike] [--case fold|exact|title]
+geist-factory train --positive FILE --negative FILE --name NAME \
+  [--states N] [--style redline|highlight|ghost|strike] [--out DIR] \
+  [--eval-positive FILE --eval-negative FILE]
+geist-factory test
+geist-factory serve [--port 8930]
+```
+
+Build defaults to all six, Sans, Geist Mega, dist/, redline and case folding. Quote a multiword phrase as a single argument. The default words are `leverage`, `circle back` and `synergy`. Case `title` matches the title-cased phrase. The output stem is the lowercased family with spaces replaced by hyphens.
+
+| Key | Example | Priority |
+| --- | --- | ---: |
+| spoilers | `\|\|hidden text\|\|` | 0 |
+| shortcuts | `[Cmd]+[K]`, `[Shift]`, `[Enter]` | 10 |
+| sparkline | `[2,4,7,3,9]`, line via allocated set | 11 |
+| hex | `#0a0`, `#FF4F00` | 12 |
+| redline | `circle back` | 40 |
+| neural_slop or neural:NAME | `hyperalignment` | 60 |
+
+## Train a reusable classifier
+
+```sh
+d=examples/train_data/human_vs_corposlop
+geist-factory train --positive "$d/positive.txt" --negative "$d/negative.txt" \
+  --eval-positive "$d/unseen-positive.txt" --eval-negative "$d/unseen-negative.txt" \
+  --name slop-detector --states 64 --style highlight
+geist-factory build --mix spoilers hex shortcuts sparkline redline neural:slop-detector \
+  --base mono --name "Geist Mega"
+```
+
+Training defaults to 64 states and highlight. Use a name containing letters, digits, underscores or hyphens. The trainer extracts ASCII letter runs, folds case and treats each word as a labeled example. Keep both labels disjoint. Files with repeated words give them more weight. Use small, representative lists. The NumPy trainer uses full batches and pads to the longest word. Both optional evaluation files must be disjoint from training.
+
+The JSON in `plugins/` contains version, name, style, transition rows and binary head. Load another location with `neural:path/to/name.json`. The workbench includes the bundled demo model. Use the CLI to mix an external model.
+
+## Python contract
+
+`SmartFontPlugin(name, priority, emit, palette={}, sets=(), model=None)` accepts a callable `emit(compiler, ink, tags)`. Supply a unique name. Lower priorities run first, with ties in input order. Name palette roles locally and give each a tuple of light, optional dark and optional reveal hex values (RGB or RGBA). The compiler supplies the corresponding CPAL indices and assigned stylistic tags. One example paints question marks only when its switch is on.
+
+```python
+from geist_factory import SmartFontPlugin, build, recipe
+from geist_factory.primitives.word_rules import word_rules
+from geist_factory.shaping import Shaper
+
+def emit(c, ink, tags):
+    painted = c.paint("?", "strike", ink["correction"])
+    c.mapping([(c.cmap["?"], painted)], feature=tags["review"])
+
+review = SmartFontPlugin("questions", 30, emit,
+                         {"correction": ("db351b", "fe9b86")}, ("review",))
+m = build([recipe("sparkline"), review, word_rules(["due today"], "highlight")],
+          name="Review Copy")
+tag = next(k for k, v in m["sets"].items() if v == "questions.review")
+s = Shaper("dist/review-copy.woff2")
+assert s.shape("?", **{tag: True}) != s.shape("?")
+```
+
+Use `c.group(glyphs)` or `c.chars(text)` for unique classes. `c.mapping(pairs)` creates a nested lookup and returns its name. Supply `feature="calt"` for unconditional application. `c.lookup(rules)` registers contextual feature syntax in calt. `c.clone(character, [(outline, palette_index), ...])` preserves advances. Build outlines with `c.rect` and `c.shape` on a 1000-unit grid. A layer index of 65535 uses foreground ink. Only match original glyphs unless you intentionally transform an earlier plugin's output.
