@@ -1,2 +1,5 @@
-import "@ui-sdk/web/checkbox"
+import "@ui-sdk/web/segmented-control"
+import "@ui-sdk/web/slider"
+import "@ui-sdk/web/switch"
 import "@ui-sdk/web/tabs"
+import "@ui-sdk/web/toggle"

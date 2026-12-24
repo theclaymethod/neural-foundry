@@ -13,7 +13,7 @@ self.addEventListener('activate', (event) =>
     (async () => {
       await Promise.all(
         (await caches.keys())
-          .filter((k) => k.startsWith('geist-factory-') && k !== CACHE)
+          .filter((k) => /^geist-(factory|foundry)-/.test(k) && k !== CACHE)
           .map((k) => caches.delete(k)),
       )
       await self.clients.claim()

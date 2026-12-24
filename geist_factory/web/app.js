@@ -1,7 +1,7 @@
-import './components.js'
+import { onTheme, theme } from './chrome.js'
 import { compileFont, offlineReady } from './compiler.js'
 import * as hb from './index.mjs'
-import { fit, hardware, classify } from './trainer.js'
+import { fit, hardware, classify, words } from './trainer.js'
 import { register } from './tools.js'
 const demo = await (await fetch('/demo.json')).json()
 const voice = demo.human_vs_corposlop
@@ -14,32 +14,74 @@ let activePlugin,
 const $ = (id) => document.getElementById(id)
 const editor = $('editor')
 const models = new Map()
+// Rack order is the order in which the compiler runs each plugin.
 const recipes = [
-  ['hex', 'Hex swatches', '#RGB'],
-  ['shortcuts', 'Shortcuts', '[K]'],
-  ['sparkline', 'Sparkline', '[2,5,8]'],
-  ['spoilers', 'Spoilers', '||…||'],
-  ['redline', 'Word rules', 'redline'],
-  ['codeshape', 'CodeShape', 'prose'],
-  ['neural_slop', 'Neural slop', '64 states'],
+  ['spoilers', 'Spoilers', '||launch date||'],
+  ['shortcuts', 'Shortcuts', '[Cmd]+[K]'],
+  ['sparkline', 'Sparkline', '[2,5,8,4,9]'],
+  ['hex', 'Hex swatches', '#FF4F00'],
+  ['redline', 'Word rules', 'circle back'],
+  ['codeshape', 'CodeShape', 'If API is 95%'],
+  ['neural_slop', 'Neural slop', 'hyperalignment'],
 ]
-function checkbox(label, on, change, hint = '') {
+const samples = {
+  Showcase:
+    'If API usage rises 10x in May, ping @alex.\nSet links to #FF4F00 with [Cmd]+[K].\nWeekly visits [2,5,8,4,9] are up.\nKeep the date ||under wraps||.\nSkip synergy and hyperalignment.',
+  'Release note':
+    'Press [Cmd]+[Shift]+[K] to search.\nThe new accent is #0A84FF.\nBuilds finish 3x faster (roughly 40s).\nStatus is "ready" for @maria.',
+  'Weekly report':
+    'Signups [1,3,4,6,9] rose 38%.\nErrors [9,6,4,2,1] fell, but cost $240.\nNext quarter is ||not public||.\nWe will circle back on Monday.',
+  'Style guide':
+    'Never leverage a word like synergy.\nAvoid operationalization.\nWrite plainly, then stop.\nInk #171614 on paper #F5F3ED.',
+  Characters:
+    'Hamburgefonstiv\nabcdefghijklmnopqrstuvwxyz\n0123456789 $%&@#?!\n#F00 #FA0 #0A0 #06F #90C\n[0,1,2,3,4,5,6,7,8,9]',
+}
+for (const [i, [key, label, sample]] of recipes.entries()) {
   const row = document.createElement('label')
-  row.innerHTML =
-    '<ui-checkbox ' +
-    (on ? 'default-checked' : '') +
-    '><ui-checkbox-indicator>✓</ui-checkbox-indicator></ui-checkbox>' +
-    label +
-    (hint ? '<small>' + hint + '</small>' : '')
-  row.firstChild.addEventListener('checkedchange', () => queueMicrotask(change))
-  return row
-}
-for (const [key, label, hint] of recipes) {
-  const row = checkbox(label, true, schedule, hint)
-  row.className = 'check'
-  row.firstChild.id = key
+  row.className = 'plugin'
+  row.innerHTML = `<header><span class="order">${i + 1}</span>
+    <ui-switch id="${key}" default-checked aria-labelledby="${key}-name"><ui-switch-thumb></ui-switch-thumb></ui-switch></header>
+    <span class="live" aria-hidden="true">${sample}</span>
+    <b id="${key}-name">${label}</b><code>${sample}</code>`
   $('recipes').append(row)
+  $(key).addEventListener('checkedchange', () => queueMicrotask(schedule))
 }
+for (const name of Object.keys(samples)) {
+  const item = document.createElement('ui-segmented-control-item')
+  item.setAttribute('value', name)
+  item.textContent = name
+  $('samples').append(item)
+}
+$('samples').value = 'Showcase'
+editor.value = samples.Showcase
+$('samples').addEventListener('valuechange', ({ detail }) => {
+  editor.value = samples[detail.value]
+  editor.dataset.edited = 'true'
+})
+$('palette').value = theme()
+
+// Each view remembers its own specimen size.
+const sizes = {
+  mix: Math.max(24, Math.min(64, Math.round(innerWidth / 22))),
+  train: innerWidth < 760 ? 20 : 26,
+}
+let view = 'mix'
+function resize() {
+  $('size').value = sizes[view]
+  editor.style.setProperty('--size', sizes[view] + 'px')
+}
+$('size').format = (value) => value + ' px'
+$('size').addEventListener('valuechange', ({ detail }) => {
+  sizes[view] = detail.value
+  editor.style.setProperty('--size', detail.value + 'px')
+})
+$('tabs').addEventListener('valuechange', ({ detail }) => {
+  if (detail.value === 'inspect') return
+  view = detail.value
+  resize()
+})
+resize()
+
 let generation = 0,
   timer,
   build,
@@ -51,24 +93,45 @@ const palettes = document.createElement('style')
 document.head.append(palettes)
 function restyle() {
   const palette = $('palette').value
+  const ground = ['light', 'dark'].includes(palette) ? palette : theme()
+  const dark = ground === 'dark'
   $('accent').hidden = palette !== 'custom'
-  editor.classList.toggle('dark', palette === 'dark')
+  $('stage').dataset.ground = ground
   if (!build) return
-  const changes = Object.entries(build.palette)
-    .filter(([key]) => key.endsWith('.mark') || key.endsWith('.chart'))
-    .map(([, i]) => i + ' ' + $('accent').value)
-  const custom =
-    '@font-palette-values --geist-mega-custom {font-family: "Geist Mega"; base-palette: 0;' +
-    (changes.length ? 'override-colors: ' + changes.join(',') + ';' : '') +
-    '}'
-  palettes.textContent = build.css.slice(build.css.indexOf('\n')) + custom
-  editor.style.fontPalette = '--geist-mega-' + palette
+  const block = (name, colors) =>
+    `@font-palette-values --geist-mega-${name} {font-family: "Geist Mega"; base-palette: ${Number(dark)};${
+      colors.length ? 'override-colors: ' + colors.join(',') + ';' : ''
+    }}`
+  const custom = block(
+    'custom',
+    Object.entries(build.palette)
+      .filter(([key]) => key.endsWith('.mark') || key.endsWith('.chart'))
+      .map(([, i]) => i + ' ' + $('accent').value),
+  )
+  // The reveal palette in the font uses dark ink, so a dark ground needs its own.
+  const reveal = block(
+    'reveal-dark',
+    'spoilers.foil' in build.palette
+      ? [
+          build.palette['spoilers.foil'] + ' #00000000',
+          build.palette['spoilers.secret'] + ' #f3f1ea',
+        ]
+      : [],
+  )
+  const extra = custom + (dark ? '\n' + reveal : '')
+  palettes.textContent = build.css.slice(build.css.indexOf('\n')) + extra
+  editor.style.fontPalette =
+    '--geist-mega-' + palette + (palette === 'reveal' && dark ? '-dark' : '')
   const tag = Object.keys(build.sets)[0]
   editor.style.fontFeatureSettings =
     '"calt" 1, "liga" 0' + (tag && useLine ? ', "' + tag + '" 1' : '')
+  document.documentElement.style.setProperty(
+    '--mega-features',
+    editor.style.fontFeatureSettings,
+  )
   settings =
     build.css +
-    custom +
+    extra +
     '\n.geist-mega { font-palette: ' +
     editor.style.fontPalette +
     '; font-feature-settings: ' +
@@ -163,6 +226,7 @@ async function compile(options = {}) {
   $('active').replaceChildren()
   if (activePlugin) {
     const button = document.createElement('button')
+    button.className = 'link'
     button.textContent = 'Remove model'
     button.onclick = () => {
       activePlugin = null
@@ -187,20 +251,27 @@ async function compile(options = {}) {
   }
   $('sets').replaceChildren()
   for (const tag of Object.keys(build.sets)) {
-    const row = checkbox('Line chart (' + tag + ')', useLine, () => {
-      useLine = row.firstChild.checked
+    const toggle = document.createElement('ui-toggle')
+    toggle.innerHTML = `<button><span class="tag">${tag}</span>Line chart</button>`
+    toggle.pressed = useLine
+    toggle.addEventListener('pressedchange', ({ detail }) => {
+      useLine = detail.value
       restyle()
     })
-    $('sets').append(row)
+    $('sets').append(toggle)
   }
   restyle()
-  $('status').textContent =
-    (build.woff2 / 1024).toFixed(1) +
-    ' KiB WOFF2 · ' +
-    build.lookups +
-    ' lookups · ' +
-    build.compileMs +
-    ' ms'
+  $('status').replaceChildren(
+    ...[
+      [(build.woff2 / 1024).toFixed(1), ' KiB WOFF2 · '],
+      [build.lookups, ' lookups · '],
+      [build.compileMs, ' ms'],
+    ].flatMap(([figure, unit]) => {
+      const strong = document.createElement('b')
+      strong.textContent = figure
+      return [strong, unit]
+    }),
+  )
   $('copy').disabled = false
   return {
     woff2Bytes: build.woff2,
@@ -220,8 +291,18 @@ $('copy').onclick = async () => {
   }
   setTimeout(() => ($('copy').textContent = 'Copy CSS'), 1800)
 }
-$('base').onchange = $('style').onchange = $('words').oninput = schedule
-$('palette').onchange = $('accent').oninput = restyle
+const onValue = (id, listener) =>
+  $(id).addEventListener('valuechange', () => queueMicrotask(listener))
+onValue('base', schedule)
+onValue('style', schedule)
+onValue('palette', restyle)
+$('words').oninput = schedule
+$('accent').oninput = restyle
+onTheme((mode) => {
+  if (['light', 'dark'].includes($('palette').value)) $('palette').value = mode
+  restyle()
+  plot()
+})
 $('neural_slop').addEventListener('checkedchange', (e) => {
   if (e.detail.value) activePlugin = null
 })
@@ -233,21 +314,15 @@ $('file').onchange = async (e) => {
   const reader = new FileReader()
   reader.onload = () => {
     custom = { name: file.name, data: reader.result.split(',')[1] }
-    const option = $('base').options[2]
-    option.disabled = false
-    option.textContent = file.name
+    $('custom').disabled = false
+    $('custom').textContent = file.name
+    $('custom').title = file.name
     $('base').value = 'custom'
     schedule()
   }
   reader.readAsDataURL(file)
 }
-const colors = {
-  keyword: '#7336cd',
-  constant: '#a05400',
-  string: '#168141',
-  comment: '#676871',
-  entity: '#00787e',
-}
+const syntaxClasses = ['keyword', 'constant', 'string', 'comment', 'entity']
 const captions = {
   plain: 'Plain',
   negative: 'Keep plain (negative)',
@@ -266,12 +341,19 @@ function fields(groups, syntax) {
   for (const key of syntax ? Object.keys(groups) : ['positive', 'negative']) {
     const label = document.createElement('label'),
       input = document.createElement('textarea')
-    label.textContent = captions[key]
-    label.style.color = colors[key] || ''
+    const count = document.createElement('span')
+    const tally = () => {
+      const { size } = new Set(words(input.value))
+      count.textContent = size + (size === 1 ? ' word' : ' words')
+    }
+    label.append(captions[key], count)
+    if (syntaxClasses.includes(key)) label.style.color = `var(--${key})`
     input.value = groups[key]
     input.name = key
     input.spellcheck = false
     input.autocomplete = 'off'
+    input.oninput = tally
+    tally()
     label.append(input)
     $('classes').append(label)
   }
@@ -281,58 +363,114 @@ function loadDemo() {
   fields(syntax ? { plain: demo.syntax.plain, ...demo.syntax } : voice, syntax)
   $('name').value = syntax ? 'syntax' : 'voice'
 }
-$('preset').onchange = $('demo').onclick = loadDemo
+onValue('preset', loadDemo)
+$('demo').onclick = loadDemo
 loadDemo()
-function curve(losses, ms) {
+let history = []
+function plot(probe) {
   const canvas = $('curve'),
-    ctx = canvas.getContext('2d')
-  const width = (canvas.width = 1400),
-    height = (canvas.height = 260)
-  const high = losses[0] * 1.04 || 1
-  ctx.strokeStyle = '#d2d5dc'
-  ctx.lineWidth = 1
-  for (let i = 1; i <= 4; i++) {
+    { clientWidth: width, clientHeight: height } = canvas
+  if (!width) return
+  canvas.width = width * devicePixelRatio
+  canvas.height = height * devicePixelRatio
+  const ctx = canvas.getContext('2d'),
+    ink = getComputedStyle(document.documentElement),
+    color = (name) => ink.getPropertyValue('--' + name)
+  ctx.scale(devicePixelRatio, devicePixelRatio)
+  ctx.font = '12px Mono, monospace'
+  ctx.textBaseline = 'middle'
+  const left = 38,
+    right = width - 5,
+    top = 22,
+    bottom = height - 32
+  const epochs = Math.max(1, history.length ? history.length - 1 : +$('epochs').value)
+  const step = history[0] > 1 ? 0.5 : 0.2,
+    high = Math.ceil((history[0] || 0.8) / step) * step
+  const x = (epoch) => left + (epoch / epochs) * (right - left),
+    y = (loss) => bottom - (loss / high) * (bottom - top)
+  const line = (x1, y1, x2, y2) => {
     ctx.beginPath()
-    ctx.moveTo(0, (i * height) / 4)
-    ctx.lineTo(width, (i * height) / 4)
+    ctx.moveTo(x1, y1)
+    ctx.lineTo(x2, y2)
     ctx.stroke()
   }
-  if (!losses.length) return
-  $('loss').textContent =
-    losses[0].toFixed(3) + ' → ' + losses.at(-1).toFixed(3)
-  $('progress').textContent =
-    'Epoch ' +
-    (losses.length - 1) +
-    ' / ' +
-    $('epochs').value +
-    ' · ' +
-    Math.round(ms) +
-    ' ms'
+  ctx.lineWidth = 1
+  ctx.fillStyle = color('tertiary')
+  ctx.textAlign = 'right'
+  for (let i = 0; i <= Math.round(high / step); i++) {
+    const at = Math.round(y(i * step)) + 0.5
+    ctx.strokeStyle = color(i ? 'rule' : 'ink')
+    line(left, at, right, at)
+    ctx.fillText((i * step).toFixed(1), left - 12, at)
+  }
+  ctx.strokeStyle = color('ink')
+  for (let i = 0; i <= 4; i++) {
+    const epoch = Math.round((i * epochs) / 4)
+    line(x(epoch), bottom, x(epoch), bottom + 5)
+    ctx.textAlign = i === 4 ? 'right' : i ? 'center' : 'left'
+    ctx.fillText(epoch, x(epoch), bottom + 17)
+  }
+  if (!history.length) return
   ctx.beginPath()
-  losses.forEach((value, i) =>
-    ctx.lineTo((i * width) / (losses.length - 1), height * (1 - value / high)),
-  )
-  ctx.strokeStyle = '#2654ef'
-  ctx.lineWidth = 5
+  history.forEach((loss, epoch) => ctx.lineTo(x(epoch), y(loss)))
+  ctx.strokeStyle = color('accent')
+  ctx.lineWidth = 2
+  ctx.lineJoin = 'round'
   ctx.stroke()
-  ctx.lineTo(width, height)
-  ctx.lineTo(0, height)
-  ctx.closePath()
-  const fill = ctx.createLinearGradient(0, 0, 0, height)
-  fill.addColorStop(0, '#2654ef47')
-  fill.addColorStop(1, '#2654ef09')
-  ctx.fillStyle = fill
+  const epoch = probe ?? history.length - 1
+  if (probe !== undefined) {
+    ctx.strokeStyle = color('edge')
+    ctx.lineWidth = 1
+    line(x(epoch), top, x(epoch), bottom)
+  }
+  ctx.beginPath()
+  ctx.arc(x(epoch), y(history[epoch]), 4, 0, 7)
+  ctx.fillStyle = color('accent')
   ctx.fill()
+  ctx.fillStyle = color('ink')
+  ctx.textAlign = x(epoch) > width / 2 ? 'right' : 'left'
+  ctx.fillText(
+    'epoch ' + epoch + '  loss ' + history[epoch].toFixed(3),
+    x(epoch) + (x(epoch) > width / 2 ? -2 : 10),
+    y(history[epoch]) - 15,
+  )
 }
-curve([])
+$('curve').onpointermove = ({ offsetX }) => {
+  if (!history.length) return
+  const share = (offsetX - 38) / ($('curve').clientWidth - 43)
+  plot(Math.round(Math.max(0, Math.min(1, share)) * (history.length - 1)))
+}
+$('curve').onpointerleave = () => plot()
+new ResizeObserver(() => plot()).observe($('curve'))
+document.fonts.load('12px Mono').then(() => plot())
+function readout(id, text, detail) {
+  $(id).textContent = text
+  delete $(id).dataset.idle
+  if (detail) {
+    const small = document.createElement('small')
+    small.textContent = detail
+    $(id).append(small)
+  }
+}
+function curve(losses, ms) {
+  history = losses
+  readout('loss', losses[0].toFixed(3) + ' → ' + losses.at(-1).toFixed(3))
+  readout('epoch', losses.length - 1, 'of ' + $('epochs').value)
+  readout('elapsed', Math.round(ms))
+  plot()
+}
+function notify(message = 'Training data and font files stay on this device.') {
+  $('notice').textContent = message
+}
 hardware.then(({ backend, adapter }) => {
   $('device').textContent =
     backend === 'webgpu'
       ? 'WebGPU · ' +
         adapter.replace('apple', 'Apple').replace('metal-', 'Metal ')
       : adapter
+  if (backend === 'webgpu') $('device').dataset.ready = 'yes'
   if (backend === 'cpu')
-    $('fit').textContent = 'Fit on CPU & Mix Into Mega-Font'
+    $('fit').textContent = 'Fit on CPU and mix into font'
   if (backend === 'unavailable') $('fit').disabled = true
 })
 async function train({
@@ -364,7 +502,7 @@ async function train({
     throw Error('Supply plain and at least one syntax class')
   const groups = syntax
     ? Object.fromEntries(
-        ['plain', ...Object.keys(colors)]
+        ['plain', ...syntaxClasses]
           .filter((k) => k in classes)
           .map((k) => [k, classes[k]]),
       )
@@ -377,12 +515,14 @@ async function train({
       : null
   fields(groups, syntax)
   $('name').value = name
-  $('states').value = states
+  $('states').value = String(states)
   $('epochs').value = epochs
   $('effect').value = style
   fitting = true
   $('fit').disabled = true
-  $('validation').textContent = 'Fitting…'
+  readout('validation', 'Fitting')
+  notify()
+  delete $('notice').dataset.failed
   try {
     const result = await fit(
       { name, groups, style, states, epochs, syntax, validation },
@@ -391,15 +531,13 @@ async function train({
     latest = result.plugin
     models.set(name, latest)
     curve(result.losses, result.trainMs)
-    $('validation').textContent = result.validationCount
-      ? 'Unseen accuracy ' +
-        (100 * result.unseenAccuracy).toFixed(1) +
-        '% (' +
-        result.correct +
-        '/' +
-        result.validationCount +
-        ')'
-      : 'No held-out examples'
+    if (result.validationCount)
+      readout(
+        'validation',
+        (100 * result.unseenAccuracy).toFixed(1) + '%',
+        result.correct + '/' + result.validationCount,
+      )
+    else readout('validation', 'No holdout')
     const link = $('export')
     if (link.href) URL.revokeObjectURL(link.href)
     link.href = URL.createObjectURL(
@@ -416,7 +554,9 @@ async function train({
       ...(compact ? metrics : result),
     }
   } catch (e) {
-    $('validation').textContent = e.message
+    readout('validation', 'Failed')
+    notify(e.message)
+    $('notice').dataset.failed = 'yes'
     throw e
   } finally {
     fitting = false
@@ -450,7 +590,10 @@ $('fit').onclick = async () => {
     announce(e)
   }
 }
-editor.addEventListener('input', () => (editor.dataset.edited = 'true'))
+editor.addEventListener('input', () => {
+  editor.dataset.edited = 'true'
+  $('samples').value = ''
+})
 function testText({ text, palette, ss01 }) {
   if (!text.trim())
     throw Error(
@@ -459,12 +602,13 @@ function testText({ text, palette, ss01 }) {
   if (!hbFont || $('copy').disabled)
     throw Error('Await geist_factory_compile_megafont before testing text.')
   editor.value = text
+  $('samples').value = ''
   editor.dataset.edited = 'true'
   if (palette) $('palette').value = palette
   if (ss01 !== undefined) {
     useLine = ss01
-    const toggle = $('sets').querySelector('ui-checkbox')
-    if (toggle) toggle.checked = useLine
+    const toggle = $('sets').querySelector('ui-toggle')
+    if (toggle) toggle.pressed = useLine
   }
   restyle()
   const model = build.model
@@ -529,7 +673,7 @@ register(keys, {
       webgpu: backend === 'webgpu',
       backend,
       adapter,
-      classes: ['plain', ...Object.keys(colors)],
+      classes: ['plain', ...syntaxClasses],
     }
   },
   train_webgpu: train,

@@ -5,10 +5,11 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "geist-factory"
 version = "0.1.0"
-description = "Compile composable smart typography into one OpenType font"
+description = "Geist Foundry: compile composable smart typography into one OpenType font"
 requires-python = ">=3.11"
 dependencies = ["fonttools>=4.55","uharfbuzz>=0.44","brotli>=1.1","numpy>=1.26"]
 [project.scripts]
+geist-foundry = "geist_factory.cli:main"
 geist-factory = "geist_factory.cli:main"
 [tool.setuptools.packages.find]
 include = ["geist_factory*"]

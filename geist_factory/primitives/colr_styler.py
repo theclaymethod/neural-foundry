@@ -4,6 +4,10 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.pens.transformPen import TransformPen
 
 FOREGROUND = 65535
+# Neighboring backgrounds overlap so antialiasing leaves no seam between them.
+# Visible text bleeds right, under the next glyph, so no ink is covered. Covers
+# hide their text and bleed left, clear of any punctuation that follows.
+BLEED = 24
 
 
 class Painter:
@@ -75,10 +79,10 @@ class Painter:
         elif style == "foil":
             layers = [
                 (text[0], ink["secret"]),
-                (self.rect(-5, -125, w + 10, 890), ink["foil"]),
+                (self.rect(-2 * BLEED, -125, w + 2 * BLEED, 890), ink["foil"]),
             ]
         elif style == "key":
-            left, right = (38 if ch == "[" else -4), (38 if ch == "]" else -4)
+            left, right = (38 if ch == "[" else 0), (38 if ch == "]" else -BLEED)
             layers = [
                 (self.rect(left, -172, w - left - right, 1010), ink["shadow"]),
                 (self.rect(left, -100, w - left - right, 938), ink["key"]),
@@ -95,7 +99,7 @@ class Painter:
                 "redline": (-158, 65),
                 "strike": (275, 65),
             }[style]
-            layers = [(self.rect(-5, y, w + 10, h), ink), text]
+            layers = [(self.rect(0, y, w + BLEED // 2, h), ink), text]
             if style == "strike":
                 layers.reverse()
         else:

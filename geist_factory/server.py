@@ -61,7 +61,7 @@ def snapshot():
         version.update(data)
     sw = files.pop("/sw.js")
     files["/sw.js"] = (
-        f'const CACHE="geist-factory-{version.hexdigest()[:16]}";\nconst FILES={json.dumps(sorted(files))};\n'.encode()
+        f'const CACHE="geist-foundry-{version.hexdigest()[:16]}";\nconst FILES={json.dumps(sorted(files))};\n'.encode()
         + sw
     )
     return files

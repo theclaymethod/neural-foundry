@@ -34,7 +34,7 @@ function validateExamples(train) {
 
 ## Voice or anti-slop
 
-Mark stiff abstractions and keep concrete everyday language plain. Generate positives with varied verbs, nouns and adjectives such as enablement, mobilize and scalable. Add everyday controls like breakfast and neighborhood that challenge length shortcuts. Test new coinages alongside plain controls. This is a style preference, never an authorship test. Use highlight, strike, redline or ghost.
+Mark stiff abstractions and keep concrete everyday language plain. Generate positives with varied verbs, nouns and adjectives such as enablement, mobilize and scalable. Add everyday controls like breakfast and neighborhood that challenge length shortcuts. Always include short function words of 2 to 4 letters in `negativeText`, such as `is`, `it`, `we`, `use` and `this`. Without them the classifier can highlight common words it never saw. Keep them in the first four fifths of the list so they are used for training. Test new coinages alongside plain controls. This is a style preference, never an authorship test. Use highlight, strike, redline or ghost.
 
 ```json
 {

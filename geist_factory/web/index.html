@@ -3,76 +3,80 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Geist Factory</title>
-    <link rel="icon" href="data:," />
+    <title>Geist Foundry</title>
+    <meta
+      name="description"
+      content="Compile, train and proof smart OpenType fonts entirely in your browser."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1000'%3E%3Cpath fill='%23171614' d='M0 0h1000v1000H0z'/%3E%3Cpath fill='%23f5f3ed' transform='translate(139 855) scale(1 -1)' d='M367-16Q266-16 193 31Q120 79 82 162Q43 245 43 354Q43 461 82 545Q122 629 196 678Q270 726 374 726Q464 726 526 695Q587 664 624 609Q661 554 676 482L540 475Q529 538 490 575Q452 613 375 613Q307 613 263 578Q220 543 199 485Q177 426 177 354Q177 280 198 222Q219 164 264 131Q308 97 376 97Q429 97 467 119Q505 141 527 180Q549 218 551 265H376V366H678V0H594L586 156L602 146Q591 98 557 62Q524 25 475 5Q425-16 367-16Z'/%3E%3C/svg%3E"
+    />
+    <script src="/theme.js"></script>
+    <link rel="preload" href="/sans.ttf" as="font" crossorigin />
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/studio.css" />
     <script type="module" src="/app.js"></script>
   </head>
   <body>
-    <header>
-      <h1>Geist Factory<span>.</span></h1>
-      <div class="offline-info">
-        <strong>100% in your browser · Works offline</strong
-        ><span id="offline" aria-live="polite">Preparing offline cache…</span
-        ><span id="network"></span>
-      </div>
-      <a href="/architecture">How it works ↗</a>
-    </header>
     <ui-tabs id="tabs" default-value="mix">
-      <ui-tabs-list aria-label="Workbench">
-        <ui-tabs-tab value="mix"><button>Mix plugins</button></ui-tabs-tab>
-        <ui-tabs-tab value="train"
-          ><button>Train in Browser (WebGPU)</button></ui-tabs-tab
-        >
-        <ui-tabs-tab value="inspect"
-          ><button>WebMCP Inspector</button></ui-tabs-tab
-        >
-      </ui-tabs-list>
-      <main>
-        <ui-tabs-panel value="mix" keep-mounted>
-          <h2>Mix plugins</h2>
-          <div id="recipes"></div>
-          <label class="field"
-            >Mark words or phrases<input
-              id="words"
-              value="leverage, circle back, synergy"
-          /></label>
-          <label class="field"
-            >Marker style<select id="style">
-              <option value="redline">Redline</option>
-              <option value="highlight">Highlighter</option>
-              <option value="ghost">Ghost</option>
-              <option value="strike">Strike</option>
-            </select></label
+      <header class="masthead">
+        <h1 class="wordmark">Geist Foundry</h1>
+        <ui-tabs-list aria-label="Foundry">
+          <ui-tabs-tab value="mix"><button>Specimen</button></ui-tabs-tab>
+          <ui-tabs-tab value="train"
+            ><button>WebGPU Training Studio</button></ui-tabs-tab
           >
-        </ui-tabs-panel>
+          <ui-tabs-tab value="inspect"
+            ><button>WebMCP Inspector</button></ui-tabs-tab
+          >
+        </ui-tabs-list>
+        <a class="guide" href="/architecture">How it works</a>
+        <ui-segmented-control
+          id="theme"
+          class="segments"
+          aria-label="Studio mode"
+        >
+          <ui-segmented-control-item value="light"
+            >Light</ui-segmented-control-item
+          >
+          <ui-segmented-control-item value="dark"
+            >Dark</ui-segmented-control-item
+          >
+        </ui-segmented-control>
+      </header>
+      <div class="colophon">
+        <strong>100% in your browser · Works offline</strong>
+        <span class="badge" id="offline" aria-live="polite"
+          >Preparing offline cache…</span
+        >
+        <span id="network"></span>
+        <span class="badge" id="device">Checking hardware…</span>
+      </div>
+      <main>
         <ui-tabs-panel value="train" keep-mounted>
-          <div class="row">
-            <select id="preset" aria-label="Training preset">
-              <option value="voice">Voice classifier</option>
-              <option value="syntax">Syntax highlighter</option></select
-            ><button id="demo">Load demo dataset</button>
+          <div class="heading">
+            <h2>Training data</h2>
+            <button id="demo" class="link">Load demo dataset</button>
           </div>
+          <ui-segmented-control
+            id="preset"
+            class="segments wide"
+            aria-label="Training preset"
+            default-value="voice"
+          >
+            <ui-segmented-control-item value="voice"
+              >Voice classifier</ui-segmented-control-item
+            >
+            <ui-segmented-control-item value="syntax"
+              >Syntax highlighter</ui-segmented-control-item
+            >
+          </ui-segmented-control>
           <div id="classes" data-agent-secret></div>
           <div class="options">
             <label class="field"
               >Plugin name<input id="name" value="voice" maxlength="48"
             /></label>
-            <label class="field"
-              >States<select id="states">
-                <option>32</option>
-                <option selected>64</option>
-              </select></label
-            >
-            <label class="field" id="paint"
-              >Style<select id="effect">
-                <option value="highlight">Highlight</option>
-                <option value="redline">Redline</option>
-                <option value="ghost">Ghost</option>
-                <option value="strike">Strike</option>
-              </select></label
-            >
             <label class="field"
               >Epochs<input
                 type="number"
@@ -81,96 +85,236 @@
                 id="epochs"
                 value="120"
             /></label>
+            <div class="field">
+              <span>States</span>
+              <ui-segmented-control
+                id="states"
+                class="segments"
+                aria-label="States"
+                default-value="64"
+              >
+                <ui-segmented-control-item value="32"
+                  >32</ui-segmented-control-item
+                >
+                <ui-segmented-control-item value="64"
+                  >64</ui-segmented-control-item
+                >
+              </ui-segmented-control>
+            </div>
           </div>
-          <button id="fit">Fit on WebGPU &amp; Mix Into Mega-Font</button>
-          <p class="privacy" id="notice">
+          <div class="field" id="paint">
+            <span>Style</span>
+            <ui-segmented-control
+              id="effect"
+              class="segments wide"
+              aria-label="Style"
+              default-value="highlight"
+            >
+              <ui-segmented-control-item value="highlight"
+                >Highlight</ui-segmented-control-item
+              >
+              <ui-segmented-control-item value="redline"
+                >Redline</ui-segmented-control-item
+              >
+              <ui-segmented-control-item value="ghost"
+                >Ghost</ui-segmented-control-item
+              >
+              <ui-segmented-control-item value="strike"
+                >Strike</ui-segmented-control-item
+              >
+            </ui-segmented-control>
+          </div>
+          <button id="fit" class="primary">Fit on WebGPU and mix into font</button>
+          <p id="notice" aria-live="polite">
             Training data and font files stay on this device.
           </p>
         </ui-tabs-panel>
-        <ui-tabs-panel value="inspect" keep-mounted>
-          <div class="registry">
-            <div>
-              <h2>Registered tools</h2>
-              <p id="transport"></p>
-              <div id="tools"></div>
-            </div>
-            <div>
-              <h2>Input schema</h2>
-              <pre id="schema"></pre>
-            </div>
-          </div>
-          <h2>Recent agent calls</h2>
-          <div id="calls"><p>No calls in this session.</p></div>
-        </ui-tabs-panel>
-        <section id="play">
+        <section id="bench" aria-label="Proof">
           <div id="performance">
-            <div class="row">
-              <h2>Training loss</h2>
-              <span id="device">Checking hardware…</span>
-            </div>
-            <div class="row">
-              <strong id="loss">Ready to fit</strong><span id="progress"></span>
-            </div>
+            <dl class="readouts">
+              <div>
+                <dt>Training loss</dt>
+                <dd id="loss" data-idle>Ready to fit</dd>
+              </div>
+              <div>
+                <dt>Epoch</dt>
+                <dd id="epoch" data-idle>0</dd>
+              </div>
+              <div>
+                <dt>Elapsed, ms</dt>
+                <dd id="elapsed" data-idle>0</dd>
+              </div>
+              <div>
+                <dt>Unseen accuracy</dt>
+                <dd id="validation" data-idle>Not scored</dd>
+              </div>
+            </dl>
             <canvas
               id="curve"
+              role="img"
               aria-label="Cross-entropy loss per epoch"
             ></canvas>
-            <div class="row" id="score">
-              <span id="validation"></span
-              ><a id="export" hidden>Download model ↓</a>
+          </div>
+          <div id="play">
+            <div class="toolbar">
+              <div class="group">
+                <ui-segmented-control
+                  id="base"
+                  class="segments"
+                  aria-label="Base font"
+                  default-value="sans"
+                >
+                  <ui-segmented-control-item value="sans"
+                    >Geist Sans</ui-segmented-control-item
+                  >
+                  <ui-segmented-control-item value="mono"
+                    >Geist Mono</ui-segmented-control-item
+                  >
+                  <ui-segmented-control-item value="custom" id="custom" disabled
+                    >Custom</ui-segmented-control-item
+                  >
+                </ui-segmented-control>
+                <label class="upload"
+                  >Load .ttf .otf .woff2<input
+                    id="file"
+                    type="file"
+                    accept=".ttf,.otf,.woff2"
+                    aria-label="Custom font"
+                /></label>
+              </div>
+              <ui-slider id="size" min="16" max="64" step="1" default-value="64">
+                <span aria-hidden="true">Size</span>
+                <ui-slider-control>
+                  <ui-slider-track>
+                    <ui-slider-indicator></ui-slider-indicator>
+                    <ui-slider-thumb aria-label="Specimen size"></ui-slider-thumb>
+                  </ui-slider-track>
+                </ui-slider-control>
+                <ui-slider-value></ui-slider-value>
+              </ui-slider>
+              <div class="group">
+                <span class="tag">CPAL</span>
+                <ui-segmented-control
+                  id="palette"
+                  class="segments"
+                  aria-label="Palette"
+                  default-value="light"
+                >
+                  <ui-segmented-control-item value="light"
+                    >Light</ui-segmented-control-item
+                  >
+                  <ui-segmented-control-item value="dark"
+                    >Dark</ui-segmented-control-item
+                  >
+                  <ui-segmented-control-item value="reveal"
+                    >Reveal</ui-segmented-control-item
+                  >
+                  <ui-segmented-control-item value="custom"
+                    >Custom</ui-segmented-control-item
+                  >
+                </ui-segmented-control>
+                <input
+                  type="color"
+                  aria-label="Custom accent"
+                  value="#ac64ea"
+                  id="accent"
+                  hidden
+                />
+              </div>
+              <div id="sets"></div>
+              <div id="active"></div>
+            </div>
+            <div id="stage">
+              <textarea
+                aria-label="Font playground"
+                id="editor"
+                spellcheck="false"
+                autocapitalize="off"
+              ></textarea>
+              <ui-segmented-control
+                id="samples"
+                aria-label="Specimen text"
+                orientation="vertical"
+              ></ui-segmented-control>
+            </div>
+            <div class="imprint">
+              <output id="status">Compiling font…</output>
+              <div class="actions">
+                <a id="export" class="button" hidden>Model JSON ↓</a>
+                <button id="copy" disabled>Copy CSS</button>
+                <a id="ttf" class="button" download="geist-mega.ttf">TTF ↓</a>
+                <a id="woff2" class="button solid" download="geist-mega.woff2"
+                  >WOFF2 ↓</a
+                >
+              </div>
             </div>
           </div>
-          <div class="toolbar">
-            <select id="base" aria-label="Base font">
-              <option value="sans">Geist Sans</option>
-              <option value="mono">Geist Mono</option>
-              <option value="custom" disabled>Custom font</option>
-            </select>
-            <label class="upload"
-              >Custom font (.ttf / .otf / .woff2)<input
-                id="file"
-                type="file"
-                accept=".ttf,.otf,.woff2"
-                aria-label="Custom font"
-            /></label>
-            <select id="palette" aria-label="Palette">
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-              <option value="custom">Custom</option>
-              <option value="reveal">Reveal</option>
-            </select>
-            <input
-              type="color"
-              aria-label="Custom accent"
-              value="#ac64ea"
-              id="accent"
-              hidden
-            />
-            <div id="sets"></div>
-          </div>
-          <div id="active"></div>
-          <textarea
-            aria-label="Font playground"
-            id="editor"
-            spellcheck="false"
-            autocapitalize="off"
-          >
-If API usage rises 10x, check @alex.
-Launch means "ready" (roughly 95%).
-Try #FF4F00 or [Cmd]+[K] for the menu.
-Weekly visits [2,5,8,4,9] are up.
-Keep the date ||under wraps||.
-Skip the synergy and hyperalignment.</textarea
-          >
-          <footer>
-            <output id="status">Compiling font…</output>
-            <div class="actions">
-              <button id="copy" disabled>Copy CSS</button
-              ><a id="ttf" download="geist-mega.ttf">TTF ↓</a
-              ><a id="woff2" download="geist-mega.woff2">WOFF2 ↓</a>
-            </div>
-          </footer>
         </section>
+        <ui-tabs-panel value="mix" keep-mounted>
+          <h2 class="offscreen">Plugins in lookup order</h2>
+          <div id="recipes"></div>
+          <div class="rules">
+            <label class="field inline" for="words"
+              >Mark words or phrases<input
+                id="words"
+                value="leverage, circle back, synergy"
+            /></label>
+            <div class="field inline">
+              <span>Marker style</span>
+              <ui-segmented-control
+                id="style"
+                class="segments"
+                aria-label="Marker style"
+                default-value="redline"
+              >
+                <ui-segmented-control-item value="redline"
+                  >Redline</ui-segmented-control-item
+                >
+                <ui-segmented-control-item value="highlight"
+                  >Highlighter</ui-segmented-control-item
+                >
+                <ui-segmented-control-item value="ghost"
+                  >Ghost</ui-segmented-control-item
+                >
+                <ui-segmented-control-item value="strike"
+                  >Strike</ui-segmented-control-item
+                >
+              </ui-segmented-control>
+            </div>
+          </div>
+        </ui-tabs-panel>
+        <ui-tabs-panel value="inspect" keep-mounted>
+          <div class="registry">
+            <section>
+              <div class="heading">
+                <h2>Registered tools</h2>
+                <span id="transport" class="badge"></span>
+              </div>
+              <div id="tools"></div>
+            </section>
+            <section>
+              <div class="heading">
+                <h2>Input schema</h2>
+                <span class="note">JSON Schema</span>
+              </div>
+              <pre id="schema" tabindex="0" aria-label="Input schema"></pre>
+              <h3>Call it from the page</h3>
+              <pre id="snippet"></pre>
+            </section>
+          </div>
+          <section class="log">
+            <div class="heading">
+              <h2>Recent agent calls</h2>
+              <span class="note">Last 8 in this tab</span>
+            </div>
+            <div id="calls">
+              <p>
+                No calls yet. An agent that connects to this tab appears here
+                with each tool, result and duration.
+              </p>
+            </div>
+          </section>
+        </ui-tabs-panel>
       </main>
     </ui-tabs>
   </body>

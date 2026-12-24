@@ -1,11 +1,11 @@
 ---
-name: geist-factory
-description: Design, train, mix and verify smart OpenType fonts offline in Chromium through WebMCP or with the Geist Factory CLI. Generate synthetic training data for voice filters, learned syntax colors, CodeShape prose readers and utility mega-fonts.
+name: geist-foundry
+description: Design, train, mix and verify smart OpenType fonts offline in Chromium through WebMCP or with the Geist Foundry CLI. Generate synthetic training data for voice filters, learned syntax colors, CodeShape prose readers and utility mega-fonts.
 ---
 
-# Geist Factory
+# Geist Foundry
 
-Open [the workbench](http://127.0.0.1:8930/) in Chromium with hardware WebGPU. If needed, start it from the installed project with `geist-factory serve --port 8930`. Wait for **Offline Ready** and an enabled **Copy CSS**. After initial caching the page can train, compile, shape and export without a connection. Keep the same tab open. An external model host may need its own connection.
+Open [the workbench](http://127.0.0.1:8930/) in Chromium with hardware WebGPU. If needed, start it from the installed project with `geist-foundry serve --port 8930`. Wait for **Offline Ready** and an enabled **Copy CSS**. After initial caching the page can train, compile, shape and export without a connection. Keep the same tab open. An external model host may need its own connection.
 
 ## Create a font via WebMCP
 
@@ -23,6 +23,18 @@ Pick one recipe per run. To create all four, run each in turn and save its downl
 3. Call `geist_factory_train_webgpu` with the contents of `train` and `"compact":true`. Await it. Check `backend`, loss and held-out accuracy. Reuse the returned `pluginName` directly.
 4. Call `geist_factory_compile_megafont` with the contents of `compile`, including `pluginName`. Await it. Call `geist_factory_test_text` with the contents of `test`. Check both `verified` and `cursorPreserved`. Inspect individual predictions for meaning. Earlier plugins can claim a word first.
 5. Download WOFF2, TTF and the model JSON, then copy CSS. Save each font under a separate folder with its original filenames and license notices. Report bytes, held-out counts and shaping results separately. Spoiler covers are visual only.
+
+Chrome's native registry takes the `Tool` object returned by `getTools()`, followed by the arguments. Passing a name string fails.
+
+```js
+const ctx = document.modelContext
+const tool = (await ctx.getTools()).find(t => t.name === 'geist_factory_get_skill')
+const raw = await ctx.executeTool(tool, { recipe: 'voice' })
+const result = typeof raw === 'string' ? JSON.parse(raw) : raw
+if (result.error) throw Error(result.error)
+```
+
+The live specimen editor is `textarea#editor`. Read, type into or screenshot that element to check the compiled font. `geist_factory_test_text` writes to it.
 
 If native tools are unavailable, evaluate this **single expression in the page**. Change the final argument to `syntax`, `prose` or `utility`. The browser bridge runs the identical handlers.
 
@@ -50,10 +62,10 @@ See [browser troubleshooting and tool contracts](references/browser-training.md)
 From a Python 3.11+ virtual environment in the project, run `python -m pip install -e .`. Consult [recipes and CLI](references/recipes-and-cli.md) to train from labeled files or author a SmartFontPlugin. Choose Sans for prose, Mono for code or a licensed base with printable ASCII. For an exact marker and widgets, try this build.
 
 ```sh
-geist-factory build --base sans --name "Launch Notes" \
+geist-foundry build --base sans --name "Launch Notes" \
   --mix spoilers shortcuts hex sparkline redline codeshape neural_slop \
   --words "follow up" leverage
-geist-factory test
+geist-foundry test
 ```
 
 Read the manifest for the assigned sets and color roles. Shape custom exports with `geist_factory.shaping.Shaper`. Check mixed samples, false positives, malformed inputs and file size. Load the exported CSS in Chromium on an editable textarea, then verify typing, selection, palette changes, wrapping and the console. Deliver the files, manifest, applicable notices and reproducible command. See [OpenType limits](references/opentype-gotchas.md).

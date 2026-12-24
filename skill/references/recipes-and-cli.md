@@ -3,13 +3,13 @@
 Run from an installed checkout. The commands below use POSIX shell syntax.
 
 ```sh
-geist-factory build [--mix KEY ...] [--base sans|mono|PATH] [--name NAME] [--out DIR] \
+geist-foundry build [--mix KEY ...] [--base sans|mono|PATH] [--name NAME] [--out DIR] \
   [--words WORD ...] [--style redline|highlight|ghost|strike] [--case fold|exact|title]
-geist-factory train --positive FILE --negative FILE --name NAME \
+geist-foundry train --positive FILE --negative FILE --name NAME \
   [--states N] [--style redline|highlight|ghost|strike] [--out DIR] \
   [--eval-positive FILE --eval-negative FILE]
-geist-factory test
-geist-factory serve [--port 8930]
+geist-foundry test
+geist-foundry serve [--port 8930]
 ```
 
 Build defaults to all seven, Sans, Geist Mega, dist/, redline and case folding. Quote a multiword phrase as a single argument. The default words are `leverage`, `circle back` and `synergy`. Case `title` matches the title-cased phrase. The output stem is the lowercased family with spaces replaced by hyphens.
@@ -28,10 +28,10 @@ Build defaults to all seven, Sans, Geist Mega, dist/, redline and case folding. 
 
 ```sh
 d=examples/train_data/human_vs_corposlop
-geist-factory train --positive "$d/positive.txt" --negative "$d/negative.txt" \
+geist-foundry train --positive "$d/positive.txt" --negative "$d/negative.txt" \
   --eval-positive "$d/unseen-positive.txt" --eval-negative "$d/unseen-negative.txt" \
   --name slop-detector --states 64 --style highlight
-geist-factory build --mix spoilers hex shortcuts sparkline redline neural:slop-detector \
+geist-foundry build --mix spoilers hex shortcuts sparkline redline neural:slop-detector \
   --base mono --name "Geist Mega"
 ```
 
@@ -71,11 +71,11 @@ Use labeled files for a learned highlighter. Each repeated `--class LABEL=FILE` 
 
 ```sh
 d=examples/train_data/syntax
-geist-factory train --name syntax --states 64 \
+geist-foundry train --name syntax --states 64 \
   --class plain=$d/plain.txt --class keyword=$d/keyword.txt \
   --class constant=$d/constant.txt --class comment=$d/comment.txt \
   --class entity=$d/entity.txt
-geist-factory build --base geist_factory/assets/JetBrainsMono.ttf \
+geist-foundry build --base geist_factory/assets/JetBrainsMono.ttf \
   --mix codeshape shortcuts hex neural:syntax --name "Syntax Notes"
 ```
 

@@ -152,7 +152,7 @@ export function register(
       'get_skill',
       'Start here. Get training data and copy-ready train, compile and test arguments.',
       object({ recipe: choice('all', ...recipes) }),
-      (r) => Object.keys(r.templates).length + ' recipes',
+      (r) => Object.keys(r.templates).join(', '),
     ],
     [
       'list_plugins',
@@ -279,6 +279,11 @@ export function register(
       '}',
     ].join('\n')
     $('schema').scrollTop = 0
+    $('snippet').textContent = [
+      'const tools = await document.modelContext.getTools()',
+      `const tool = tools.find(t => t.name === '${tools[i].name}')`,
+      'await document.modelContext.executeTool(tool, args)',
+    ].join('\n')
   }
   for (const [i, tool] of tools.entries()) {
     const b = document.createElement('button'),
@@ -313,6 +318,7 @@ export function register(
     ctx.provideContext({ tools: nativeTools })
     registered = true
   }
+  if (registered) $('transport').dataset.ready = 'yes'
   $('transport').textContent = registered
     ? 'Native WebMCP and browser bridge'
     : 'Browser bridge · Native WebMCP unavailable'
@@ -322,7 +328,7 @@ export function register(
       throw Error('Unknown tool. Call geist_factory_get_skill or listTools().')
     return tool.invoke(input)
   }
-  window.__geistFactoryWebMCP = {
+  window.__geistFoundryWebMCP = window.__geistFactoryWebMCP = {
     tools: nativeTools,
     registered,
     listTools: () =>
