@@ -20,7 +20,8 @@ def main():
     b.add_argument("--out", default="dist")
     t = cmd.add_parser("train")
     for flag in ("positive", "negative"):
-        t.add_argument("--" + flag, required=True, type=Path)
+        t.add_argument("--" + flag, type=Path)
+    t.add_argument("--class", dest="classes", action="append", metavar="LABEL=FILE")
     t.add_argument("--name", required=True)
     t.add_argument("--states", type=int, default=64)
     t.add_argument("--style", choices=STYLES, default="highlight")
@@ -49,9 +50,23 @@ def main():
         elif a.command == "train":
             if not re.fullmatch("[a-zA-Z0-9_-]+", a.name):
                 parser.error("Invalid plugin name")
-            pos, neg = a.positive.read_text(), a.negative.read_text()
-            model = train(pos, neg, a.name, a.style, a.states)
-            words = tokens(pos) + tokens(neg)
+            if a.classes:
+                if a.positive or a.negative:
+                    parser.error("Choose binary or syntax training")
+                classes = {
+                    k: Path(v).read_text()
+                    for k, v in (arg.split("=", 1) for arg in a.classes)
+                }
+                model = train("", "", a.name, states=a.states, classes=classes)
+                words = tokens(" ".join(classes.values()))
+                if a.eval_positive or a.eval_negative:
+                    parser.error("Evaluation flags require binary training")
+            else:
+                if not a.positive or not a.negative:
+                    parser.error("Supply --positive and --negative or repeated --class")
+                pos, neg = a.positive.read_text(), a.negative.read_text()
+                model = train(pos, neg, a.name, a.style, a.states)
+                words = tokens(pos) + tokens(neg)
             if a.eval_positive or a.eval_negative:
                 if not (a.eval_positive and a.eval_negative):
                     parser.error("Supply both evaluation files")

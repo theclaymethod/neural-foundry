@@ -18,12 +18,15 @@ def parity(model, words=()):
     with tempfile.TemporaryDirectory() as out:
         m = build([neural_fsm(model)], out=out)
         s = Shaper(Path(out) / "geist-mega.woff2")
-        styled = m["plugins"][model["name"]]["styled"]
+        records = m["plugins"][model["name"]]
         for w in sorted(corpus):
-            expected = [
-                styled[x] if predict(model, w) else s.font.getBestCmap()[ord(x)]
-                for x in w
-            ]
+            label = predict(model, w)
+            styled = (
+                records["classes"].get(model["classes"][label])
+                if "classes" in model
+                else records["styled"]
+            )
+            expected = [styled[x] if label else s.font.getBestCmap()[ord(x)] for x in w]
             if s.shape(w) != expected:
                 raise AssertionError(f"Inference mismatch for {w}")
     return len(corpus)
@@ -99,6 +102,8 @@ def verify_hex():
         color = s.font["CPAL"].palettes[0][idx]
         if bytes([color.red, color.green, color.blue]).hex() != want:
             raise AssertionError(text)
+    # The number highlighter intentionally paints digits in malformed widgets.
+    _, s = inspect_mix(tuple(k for k in ALL if k != "codeshape"))
     for w in ["#1234", "#12", "#12345G", "#1234567", "||open", "[2,,3]"]:
         if s.shape(w) != s.shape(w, calt=False):
             raise AssertionError(w)
@@ -150,6 +155,7 @@ def verify_budgets():
             raise AssertionError(k)
         print(k, m["woff2"], "bytes")
         sample = dict(
+            codeshape="because",
             hex="#FF4F00",
             redline="synergy",
             shortcuts="[Cmd]",
@@ -171,6 +177,9 @@ def verify_budgets():
 def run():
     for check in [
         verify_training,
+        verify_webgpu_exports,
+        verify_codeshape,
+        verify_custom_font,
         verify_palettes,
         verify_styles,
         verify_neural,
@@ -181,3 +190,63 @@ def run():
     ]:
         check()
         print(check.__name__, "passed")
+
+
+def verify_webgpu_exports():
+    """Actual Chrome Metal exports, independently replayed with uharfbuzz."""
+    import json
+    from .server import exported
+
+    for preset in ["voice", "syntax"]:
+        model = json.loads(
+            (Path(__file__).parent / "assets" / f"{preset}-webgpu.json").read_text()
+        )
+        exported(model)
+        count = parity(
+            model,
+            [
+                "queryparser",
+                "collect",
+                "milk",
+                "synergization",
+                "imagerenderer",
+                "hyperalignment",
+            ],
+        )
+        print(preset, "exact GPU export parity", count)
+        if set(model["head"]) != set(range(len(model.get("classes", [0, 1])))):
+            raise AssertionError("Missing learned class")
+
+
+def verify_codeshape():
+    for keys in [("codeshape",), ALL]:
+        m, s = inspect_mix(keys)
+        for key, examples in {
+            "keyword": ["If", "however", "because", "unless", "must"],
+            "comment": ["(try this)", "maybe", "note:", "roughly"],
+            "constant": ["10x", "95%", "$40", "2026", "3.9s"],
+            "entity": ["API_KEY", "@nick", "CamelCase"],
+            "string": ['"hello there"', "`some code`"],
+        }.items():
+            for sample in examples:
+                for glyph in s.shape(sample):
+                    layers = s.font["COLR"].ColorLayers.get(glyph, [])
+                    if (
+                        not layers
+                        or layers[0].colorID != m["palette"]["codeshape." + key]
+                    ):
+                        raise AssertionError((sample, glyph, key))
+        if keys == ("codeshape",):
+            for sample in ["butter", "gift", '"unfinished', "(unfinished"]:
+                if s.shape(sample) != s.shape(sample, calt=False):
+                    raise AssertionError(sample)
+
+
+def verify_custom_font():
+    base = Path(__file__).parent / "assets/JetBrainsMono.ttf"
+    m, s = inspect_mix(("codeshape", "spoilers"), base)
+    if not m["base_remap"].get("calt"):
+        raise AssertionError("Base lookup precedence")
+    for sample in ["||hidden||", "however", "API_KEY", "95%"]:
+        if s.shape(sample) == s.shape(sample, calt=False):
+            raise AssertionError(sample)

@@ -1,0 +1,349 @@
+body {
+  padding: 30px 4vw 36px;
+}
+header {
+  padding-bottom: 19px;
+}
+h1 {
+  font-size: clamp(40px, 4.6vw, 74px);
+}
+ui-tabs-list {
+  display: flex;
+  gap: 26px;
+  border-bottom: 1px solid var(--rule);
+}
+ui-tabs-tab button {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  height: 54px;
+  font-size: 16px;
+  color: #545653;
+}
+ui-tabs-tab button[aria-selected='true'] {
+  box-shadow: inset 0 -3px var(--accent);
+  color: var(--accent);
+}
+ui-tabs-panel {
+  min-width: 0;
+}
+main {
+  padding-top: 26px;
+  gap: 3vw;
+}
+main:has([value='train']:not([hidden])) {
+  grid-template-columns: minmax(430px, 40%) 1fr;
+}
+main:has([value='inspect']:not([hidden])) {
+  display: block;
+}
+main:has([value='inspect']:not([hidden])) #play,
+main:has([value='mix']:not([hidden])) #performance {
+  display: none;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#preset {
+  font-size: 19px;
+  font-weight: 570;
+}
+#demo {
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#classes label {
+  display: block;
+  margin: 17px 0 0;
+  font-weight: 510;
+}
+#classes textarea {
+  font:
+    16px/1.45 Sans,
+    sans-serif;
+  height: 166px;
+  min-height: 45px;
+  padding: 12px 15px;
+  border-radius: 9px;
+  margin: 7px 0 0;
+  border: 1px solid var(--rule);
+  box-shadow: none;
+}
+#classes.syntax label {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  align-items: center;
+  gap: 10px;
+  margin-top: 11px;
+  font-size: 15px;
+}
+#classes.syntax textarea {
+  height: 75px;
+  margin: 0;
+  font: 14px/1.42 Mono;
+  padding: 7px 10px;
+}
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.options label {
+  flex: 1;
+  min-width: 80px;
+}
+.options label:first-child {
+  flex: 1.65;
+}
+.options label#paint {
+  flex: 1.4;
+  min-width: 117px;
+}
+#fit {
+  margin: 18px 0 10px;
+  width: 100%;
+  background: var(--accent);
+  color: white;
+  border: none;
+  height: 48px;
+  font-size: 16px;
+}
+.privacy,
+#transport,
+#active {
+  font-size: 14px;
+  color: var(--muted);
+}
+#active {
+  margin-top: 14px;
+}
+#active:empty {
+  display: none;
+}
+#device {
+  background: #e0edff;
+  color: #1542ab;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font: 14px Mono;
+}
+#progress,
+#loss {
+  font: 15px Mono;
+}
+#performance .row:nth-child(2) {
+  margin-top: 16px;
+}
+#loss {
+  font-size: 19px;
+  font-weight: 530;
+}
+#curve {
+  width: 100%;
+  height: 125px;
+  display: block;
+  margin: 6px 0;
+}
+#score {
+  padding: 5px 0 18px;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 18px;
+  font-size: 15px;
+  min-height: 40px;
+}
+#export {
+  color: var(--accent);
+}
+.upload {
+  position: relative;
+  cursor: pointer;
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 10px 11px;
+  font-size: 14px;
+}
+.upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+}
+.upload:focus-within {
+  outline: 2px solid var(--accent);
+}
+.toolbar {
+  gap: 8px;
+}
+#base {
+  max-width: 210px;
+}
+#sets label {
+  font-size: 14px;
+}
+#editor {
+  font-size: clamp(20px, 2.2vw, 37px);
+  height: 31vw;
+  min-height: 355px;
+}
+main:has([value='train']:not([hidden])) #editor {
+  height: 214px;
+  min-height: 154px;
+  font:
+    clamp(17px, 1.62vw, 26px) / 1.65 'Geist Mega',
+    Sans;
+  padding: 14px 20px;
+  margin: 12px 0 16px;
+  font-feature-settings:
+    'calt' 1,
+    'liga' 0;
+}
+footer {
+  flex-wrap: wrap;
+}
+.registry {
+  display: grid;
+  grid-template-columns: 40% 1fr;
+  gap: 4vw;
+  margin-bottom: 26px;
+}
+#transport {
+  margin: 7px 0 19px;
+}
+#tools button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--rule);
+  height: auto;
+  padding: 15px 8px;
+  color: #4a4b4c;
+  font-size: 15px;
+}
+#tools button[aria-pressed='true'] {
+  background: #e6ecff;
+  color: #1639b3;
+  border-radius: 8px;
+}
+#tools b {
+  display: block;
+  margin-bottom: 4px;
+  font: 16px Mono;
+  overflow-wrap: anywhere;
+}
+#schema {
+  margin: 11px 0 0;
+  font: 15px/1.48 Mono;
+  background: #1e2024;
+  color: #e0ecff;
+  padding: 20px 24px;
+  border-radius: 12px;
+  overflow: auto;
+  max-height: 410px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#calls {
+  margin-top: 12px;
+}
+#calls .entry {
+  display: grid;
+  grid-template-columns: 105px 2fr 2fr 95px;
+  gap: 12px;
+  border-top: 1px solid var(--rule);
+  padding: 13px 0;
+  font: 15px Mono;
+  overflow-wrap: anywhere;
+}
+.entry span:last-child {
+  text-align: right;
+}
+@media (max-width: 1080px) {
+  main:has([value='train']:not([hidden])) {
+    grid-template-columns: 42% 1fr;
+  }
+  #classes.syntax label {
+    display: block;
+  }
+  #classes.syntax textarea {
+    margin-top: 3px;
+  }
+  #sets {
+    margin-left: 0;
+  }
+  .row {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 800px) {
+  main:has([value='train']:not([hidden])) {
+    flex-direction: column;
+  }
+  ui-tabs-list {
+    gap: 15px;
+  }
+  ui-tabs-tab button {
+    font-size: 14px;
+  }
+  .registry {
+    display: block;
+  }
+  #tools {
+    margin-bottom: 20px;
+  }
+  #calls .entry {
+    grid-template-columns: 1fr 2fr;
+  }
+  #editor {
+    font-size: 18px;
+  }
+  #classes.syntax textarea {
+    height: 90px;
+  }
+}
+[hidden] {
+  display: none !important;
+}
+#active button {
+  font-size: 14px;
+  background: none;
+  height: auto;
+  padding: 0;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#active {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#active:empty {
+  display: none;
+}
+#schema {
+  max-height: 445px;
+  font: 14px/1.42 Mono;
+}
+#tools button {
+  padding: 17px 10px;
+}
+#calls .entry {
+  font-size: 14px;
+}
+#classes.syntax textarea {
+  font-size: 14px;
+}
+main:has([value='train']:not([hidden])) #editor {
+  height: 207px;
+}

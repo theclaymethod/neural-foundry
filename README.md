@@ -2,7 +2,7 @@
 
 Compile inline charts, color swatches, shortcut keys, spoiler covers and word styles into one OpenType font. The original string stays editable. The browser needs only the font and CSS.
 
-![Six plugins in a live textarea](proof/geist_factory_cli_and_gallery.png)
+![Live WebGPU training on JetBrains Mono](proof/geist_factory_webgpu_trainer.png)
 
 ## Get started
 
@@ -19,6 +19,16 @@ geist-factory serve --port 8930
 ```
 
 Open [the local workbench](http://127.0.0.1:8930/) to edit the text, switch palettes and download a live build. It binds only to loopback. The Python server compiles recipe settings locally. Playground text stays in the browser. The bundled UI requires no JavaScript build step. To rebuild its checkbox component, run `bun install --frozen-lockfile` followed by `bun build ui.js --outfile geist_factory/web/components.js --minify`.
+
+## Fit a model in the browser
+
+Open **Train in Browser (WebGPU)**. Fit the voice demo or select Syntax highlighter to train five classes. The GPU computes the forward pass, gradients and updates. The browser quantizes the learned state space, then sends the integer model to the local compiler. Training makes no requests. An explicit CPU fallback is available when the browser lacks WebGPU.
+
+Use **CodeShape** to color logic words, metrics, quotes, identifiers and caveats directly in the font. Combine it with a learned model for individual word categories. Choose **Custom font** to compile onto a licensed base, including the JetBrains Mono example in `geist_factory/assets/`.
+
+[Browser and WebMCP guide](skill/references/browser-training.md) · [Multiclass CLI](skill/references/recipes-and-cli.md#syntax-highlighters-and-custom-fonts)
+
+![WebMCP tools and agent calls](proof/geist_factory_webmcp_tools.png)
 
 ## Make a family
 
@@ -47,8 +57,11 @@ The built-in widgets target printable ASCII within one shaping run. Spoilers do 
 
 See [the SDK contract and CLI](skill/references/recipes-and-cli.md) for custom plugins. Install the [Agent Skill](skill/SKILL.md) by copying the complete `skill/` directory to your agent's skills folder as `geist-factory/`, keeping both references beside it. Keep the CLI available on PATH.
 
-![Plugin sizes, commands and skill files](proof/geist_factory_architecture.png)
+The [live architecture view](http://127.0.0.1:8930/architecture) pairs the seven plugin samples with CLI commands.
 
 ## Credits and licenses
 
 Inspired by [smart-fonts](https://github.com/blakecyze/smart-fonts). Code is MIT licensed. [Geist](https://github.com/google/fonts/tree/main/ofl/geist) and [Geist Mono](https://github.com/google/fonts/tree/main/ofl/geistmono) are bundled from Google Fonts under the SIL Open Font License 1.1. Distribute the corresponding notices in `geist_factory/assets/` with derived fonts. The bundled UI SDK checkbox uses Apache 2.0, reproduced in `geist_factory/web/ui-sdk-LICENSE.txt`.
+
+
+[JetBrains Mono](https://github.com/google/fonts/tree/main/ofl/jetbrainsmono) is bundled with its OFL notice for custom-base verification. CodeShape is inspired by [codeshape](https://codeshape.vercel.app/). Browser shaping uses [harfbuzzjs](https://github.com/harfbuzz/harfbuzzjs) 1.6.4 with its bundled MIT license. To refresh the browser files after installing dependencies, copy `harfbuzz.js`, `harfbuzz.wasm` and `index.mjs` from `node_modules/harfbuzzjs/dist/` into `geist_factory/web/`. The two JSON examples ending in `-webgpu.json` were exported from 120-epoch Chrome WebGPU runs on Apple Metal with the provided demos.

@@ -1,4 +1,5 @@
 import json
+from .codeshape import codeshape
 from pathlib import Path
 from ..compiler import ASSETS
 from ..primitives.word_rules import word_rules
@@ -6,7 +7,15 @@ from ..primitives.delimiter_span import delimiter_span, keycaps
 from ..primitives.pattern_fsm import sparkline, hex_swatches
 from ..primitives.neural_fsm import neural_fsm
 
-ALL = ("spoilers", "shortcuts", "sparkline", "hex", "redline", "neural_slop")
+ALL = (
+    "spoilers",
+    "shortcuts",
+    "sparkline",
+    "hex",
+    "redline",
+    "codeshape",
+    "neural_slop",
+)
 DEFAULT_WORDS = ("leverage", "circle back", "synergy")
 
 
@@ -22,6 +31,7 @@ def recipe(key, words=DEFAULT_WORDS, style="redline", case="fold"):
         return word_rules(words, style, case)
     return {
         "hex": hex_swatches,
+        "codeshape": codeshape,
         "spoilers": delimiter_span,
         "shortcuts": keycaps,
         "sparkline": sparkline,

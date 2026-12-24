@@ -1,0 +1,1 @@
+true false none undefined null infinite negative positive finite absolute empty inactive active native

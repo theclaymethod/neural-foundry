@@ -19,7 +19,7 @@ footer output{font-size:clamp(15px,1.4vw,24px);color:var(--accent)}
 @media(max-width:800px){main{flex-direction:column}footer{gap:20px}}
 </style></head>
 <body>
-<header><h1>Six plugins, one font<span>.</span></h1><a href="/">Geist Factory ↗</a></header>
+<header><h1>Seven plugins, one font<span>.</span></h1><a href="/">Geist Factory ↗</a></header>
 <main>
 <section>
 <h2>Geist Sans with each plugin</h2>
@@ -30,6 +30,7 @@ footer output{font-size:clamp(15px,1.4vw,24px);color:var(--accent)}
 <tr><td>Sparkline</td><td>[2,5,8,4,9]</td><td>35.0 KiB</td></tr>
 <tr><td>Spoilers</td><td>||under wraps||</td><td>34.7 KiB</td></tr>
 <tr><td>Word rules</td><td>circle back</td><td>33.4 KiB</td></tr>
+<tr><td>CodeShape</td><td>If API is 95%</td><td>37.5 KiB</td></tr>
 <tr><td>Neural slop</td><td>hyperalignment</td><td>41.9 KiB</td></tr>
 </tbody></table>
 <p>Each file includes the base font. Mixing embeds it once.</p>
@@ -42,7 +43,7 @@ footer output{font-size:clamp(15px,1.4vw,24px);color:var(--accent)}
   --negative "$d/negative.txt"
 
 <b>geist-factory build --mix</b> hex shortcuts sparkline \
-  spoilers redline neural:slop --name "Geist Mega"</pre>
+  spoilers codeshape redline neural:slop --name "Geist Mega"</pre>
 <h2>Agent Skill</h2>
 <p><code>skill/SKILL.md</code> guides design, testing and export.</p>
 <p><code>skill/references/recipes-and-cli.md</code></p>
@@ -51,7 +52,7 @@ footer output{font-size:clamp(15px,1.4vw,24px);color:var(--accent)}
 </main>
 <footer><strong>Geist Mega</strong><output id="result">Compiling…</output></footer>
 <script type="module">
-const r=await fetch('/compile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({base:'sans',mix:['hex','shortcuts','sparkline','spoilers','redline','neural_slop'],words:['leverage','circle back','synergy'],style:'redline'})})
+const r=await fetch('/compile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({base:'sans',mix:['hex','shortcuts','sparkline','spoilers','redline','codeshape','neural_slop'],words:['leverage','circle back','synergy'],style:'redline'})})
 const build=await r.json()
 document.fonts.add(await new FontFace('Geist Mega',Uint8Array.from(atob(build.fonts.woff2),c=>c.charCodeAt(0))).load())
 document.querySelector('#result').textContent=(build.woff2/1024).toFixed(1)+' KiB WOFF2 · '+build.lookups+' GSUB lookups'

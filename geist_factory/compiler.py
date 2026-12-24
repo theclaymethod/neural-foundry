@@ -52,6 +52,11 @@ def load(base):
         base, base
     )
     font = TTFont(path, recalcTimestamp=False)
+    missing = set(range(32, 127)) - font.getBestCmap().keys()
+    if missing:
+        raise ValueError(
+            "Base lacks printable ASCII: " + repr("".join(map(chr, sorted(missing))))
+        )
     if "COLR" in font:
         raise ValueError("Use an unpainted base font")
     if "fvar" in font:
@@ -134,7 +139,7 @@ class Compiler(Painter):
         used = {f.FeatureTag for f in records} | set(self.sets)
         moved = {}
         for f in records:
-            if f.FeatureTag in self.sets:
+            if f.FeatureTag in self.sets or f.FeatureTag == "calt":
                 tag = moved.setdefault(
                     f.FeatureTag,
                     next(
