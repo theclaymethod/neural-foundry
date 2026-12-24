@@ -244,7 +244,7 @@ function quantize(w, samples, states, K) {
     )
   }
   const book = [zero(), ...centers]
-  return {
+  const table = {
     transition: book.map((h) =>
       Array.from({ length: 26 }, (_, c) => 1 + nearest(advance(w, h, c))),
     ),
@@ -253,6 +253,20 @@ function quantize(w, samples, states, K) {
       return z.indexOf(Math.max(...z))
     }),
   }
+  // Quantization can merge final states. Calibrate each occupied state from
+  // training labels alone, retaining the neural prediction on ties.
+  const counts = book.map(() => new Uint32Array(K))
+  for (const [letters, label] of samples) {
+    const end = letters.reduce((state, c) => table.transition[state][c], 0)
+    counts[end][label]++
+  }
+  table.head = table.head.map((prediction, i) => {
+    const row = counts[i]
+    const peak = Math.max(...row)
+    const first = row.indexOf(peak)
+    return row.lastIndexOf(peak) === first ? first : prediction
+  })
+  return table
 }
 
 export async function fit(
@@ -262,17 +276,27 @@ export async function fit(
   const { backend, adapter, gpu } = await hardware
   if (backend === 'unavailable')
     throw Error('WebGPU is exposed but no hardware adapter is available')
-  const seen = new Set(),
+  const seen = new Map(),
     test = [],
     samples = []
   const labels = Object.keys(groups)
   for (const [k, text] of Object.values(groups).entries()) {
     const tokens = [...new Set(words(text))]
-    if (!tokens.length) throw Error('Each class needs examples')
+    if (!tokens.length)
+      throw Error(labels[k] + ': supply space-separated ASCII words.')
     for (const word of tokens) {
-      if (seen.has(word)) throw Error('A word occurs in more than one class')
+      if (seen.has(word))
+        throw Error(
+          'Word “' +
+            word +
+            '” occurs in ' +
+            seen.get(word) +
+            ' and ' +
+            labels[k] +
+            '. Assign it to only one after lowercasing.',
+        )
       if (word.length > 64) throw Error('Use words of 64 letters or fewer')
-      seen.add(word)
+      seen.set(word, labels[k])
     }
     if (validation)
       for (const word of words(validation[k])) test.push([word, k])

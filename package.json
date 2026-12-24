@@ -3,5 +3,9 @@
     "@ui-sdk/core": "^0.1.0-beta.26",
     "@ui-sdk/web": "^0.1.0-beta.26",
     "harfbuzzjs": "1.6.4"
+  },
+  "devDependencies": {
+    "pyodide": "0.29.3",
+    "woff2-encoder": "2.0.0"
   }
 }

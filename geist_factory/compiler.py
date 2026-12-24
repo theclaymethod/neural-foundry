@@ -176,7 +176,7 @@ def rgba(hexcode):
     return tuple(x / 255 for x in (b + b"\xff" if len(b) == 3 else b))
 
 
-def build(plugins, base="sans", name="Geist Mega", out="dist"):
+def build(plugins, base="sans", name="Geist Mega", out="dist", *, write_woff2=True):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _-]{0,47}", name):
         raise ValueError("Invalid family name")
     folder = Path(out)
@@ -210,9 +210,10 @@ def build(plugins, base="sans", name="Geist Mega", out="dist"):
     css += f'.{slug} {{ font-family: "{name}"; letter-spacing: 0; font-feature-settings: "calt" 1, "liga" 0; }}\n'
     (folder / f"{slug}.css").write_text(css)
     font.save(folder / f"{slug}.ttf")
-    font.flavor = "woff2"
-    path = folder / f"{slug}.woff2"
-    font.save(path)
+    if write_woff2:
+        font.flavor = "woff2"
+        path = folder / f"{slug}.woff2"
+        font.save(path)
     manifest = dict(
         name=name,
         slug=slug,
@@ -225,7 +226,7 @@ def build(plugins, base="sans", name="Geist Mega", out="dist"):
         },
         glyphs=len(c.order),
         lookups=len(font["GSUB"].table.LookupList.Lookup) if "GSUB" in font else 0,
-        woff2=path.stat().st_size,
+        woff2=path.stat().st_size if write_woff2 else None,
     )
     (folder / f"{slug}.json").write_text(json.dumps(manifest, indent=2))
     return manifest

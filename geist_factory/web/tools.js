@@ -1,3 +1,4 @@
+import { guide, recipes } from './guide.js'
 const string = { type: 'string' }
 const choice = (...values) => ({ type: 'string', enum: values })
 const object = (properties, required = []) => ({
@@ -34,8 +35,20 @@ const plugin = object(
 const training = object(
   {
     name,
-    positiveText: string,
-    negativeText: string,
+    positiveText: {
+      ...string,
+      description:
+        'Space-separated words to style. Use negativeText for plain examples.',
+    },
+    negativeText: {
+      ...string,
+      description: 'Plain words, disjoint from positiveText.',
+    },
+    compact: {
+      type: 'boolean',
+      description:
+        'Return a model name instead of the full transition table and loss history.',
+    },
     style,
     states: { type: 'integer', enum: [32, 64] },
     epochs: { type: 'integer', minimum: 1, maximum: 500 },
@@ -70,7 +83,13 @@ function validate(value, schema, path = 'arguments') {
     for (const k of required)
       if (!Object.hasOwn(value, k)) throw Error('Missing ' + k)
     for (const [k, v] of Object.entries(value)) {
-      if (!Object.hasOwn(properties, k)) throw Error('Unknown field ' + k)
+      if (!Object.hasOwn(properties, k))
+        throw Error(
+          'Unknown field ' +
+            k +
+            '. Choose from ' +
+            Object.keys(properties).join(', '),
+        )
       validate(v, properties[k], k)
     }
     if (
@@ -79,7 +98,9 @@ function validate(value, schema, path = 'arguments') {
         s.required.every((k) => Object.hasOwn(value, k)),
       ).length !== 1
     )
-      throw Error('Choose binary or syntax classes')
+      throw Error(
+        'Supply positiveText AND negativeText, or classes with plain plus at least one colored class. Call geist_factory_get_skill for examples.',
+      )
   } else if (type === 'array') {
     if (
       !Array.isArray(value) ||
@@ -93,17 +114,46 @@ function validate(value, schema, path = 'arguments') {
       ? !Number.isInteger(value) || value < minimum || value > maximum
       : typeof value !== type
   )
-    throw Error('Invalid ' + path)
+    throw Error(
+      'Invalid ' +
+        path +
+        '. Expected ' +
+        (schema.enum?.join(' or ') ||
+          pattern ||
+          (type === 'integer'
+            ? type + ' from ' + minimum + ' to ' + maximum
+            : type)),
+    )
   if (
     (schema.enum && !schema.enum.includes(value)) ||
     (pattern && !new RegExp(pattern).test(value))
   )
-    throw Error('Invalid ' + path)
+    throw Error(
+      'Invalid ' +
+        path +
+        '. Expected ' +
+        (schema.enum?.join(' or ') ||
+          pattern ||
+          (type === 'integer'
+            ? type + ' from ' + minimum + ' to ' + maximum
+            : type)),
+    )
 }
 
-export function register(keys, actions, ctx = navigator.modelContext) {
+export function register(
+  keys,
+  actions,
+  ctx = document.modelContext ?? navigator.modelContext,
+) {
   const calls = []
+  actions.get_skill = guide
   const definitions = [
+    [
+      'get_skill',
+      'Start here. Get training data and copy-ready train, compile and test arguments.',
+      object({ recipe: choice('all', ...recipes) }),
+      (r) => Object.keys(r.templates).length + ' recipes',
+    ],
     [
       'list_plugins',
       'Inspect plugins, base fonts, active mix and GPU.',
@@ -112,12 +162,12 @@ export function register(keys, actions, ctx = navigator.modelContext) {
     ],
     [
       'train_webgpu',
-      'Fit a voice or syntax model in this browser.',
+      'Fit binary words or syntax classes locally. Reuse name as pluginName.',
       training,
       (r) =>
         [
           r.backend === 'webgpu' ? 'WebGPU' : 'CPU',
-          r.plugin.head.length + ' states',
+          r.states + ' states',
           'loss ' + r.finalLoss.toFixed(3),
         ].join(' · '),
     ],
@@ -125,10 +175,25 @@ export function register(keys, actions, ctx = navigator.modelContext) {
       'compile_megafont',
       'Build and apply a font with an optional model.',
       object({
-        mix: { type: 'array', items: choice(...keys) },
+        mix: {
+          type: 'array',
+          items: choice(...keys),
+          description:
+            'Built-ins only. Use [] and pluginName for a trained model alone.',
+        },
         baseFont: choice('sans', 'mono', 'custom'),
+        pluginName: {
+          ...name,
+          description:
+            'Name returned by train_webgpu in this tab. Replaces neural_slop.',
+        },
         plugin,
-        words: { type: 'array', items: string },
+        words: {
+          type: 'array',
+          items: string,
+          description:
+            'Redline phrases, up to 16 ASCII strings of 40 characters each.',
+        },
         style,
       }),
       (r) => r.woff2Bytes + ' bytes · ' + r.lookups + ' lookups',
@@ -223,17 +288,19 @@ export function register(keys, actions, ctx = navigator.modelContext) {
     b.onclick = () => select(i)
     $('tools').append(b)
   }
-  select(1)
+  select(0)
+  const direct = ctx && ctx === document.modelContext
   const nativeTools = tools.map(({ invoke, ...tool }) => ({
     ...tool,
     execute: async (input) => {
       try {
+        const result = await invoke(input)
+        if (direct) return result
         return {
-          content: [
-            { type: 'text', text: JSON.stringify(await invoke(input)) },
-          ],
+          content: [{ type: 'text', text: JSON.stringify(result) }],
         }
       } catch (e) {
+        if (direct) return { error: e.message }
         return { isError: true, content: [{ type: 'text', text: e.message }] }
       }
     },
@@ -251,7 +318,8 @@ export function register(keys, actions, ctx = navigator.modelContext) {
     : 'Browser bridge · Native WebMCP unavailable'
   async function callTool(name, input) {
     const tool = tools.find((t) => t.name === name)
-    if (!tool) throw Error('Unknown tool')
+    if (!tool)
+      throw Error('Unknown tool. Call geist_factory_get_skill or listTools().')
     return tool.invoke(input)
   }
   window.__geistFactoryWebMCP = {

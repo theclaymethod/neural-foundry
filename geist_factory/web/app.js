@@ -1,4 +1,5 @@
 import './components.js'
+import { compileFont, offlineReady } from './compiler.js'
 import * as hb from './index.mjs'
 import { fit, hardware, classify } from './trainer.js'
 import { register } from './tools.js'
@@ -12,6 +13,7 @@ let activePlugin,
 
 const $ = (id) => document.getElementById(id)
 const editor = $('editor')
+const models = new Map()
 const recipes = [
   ['hex', 'Hex swatches', '#RGB'],
   ['shortcuts', 'Shortcuts', '[K]'],
@@ -74,7 +76,8 @@ function restyle() {
     '; }'
 }
 const announce = (e) => {
-  $('status').textContent = e.message
+  if (e.message !== 'A newer mix replaced this build')
+    $('status').textContent = e.message
 }
 function schedule() {
   clearTimeout(timer)
@@ -85,14 +88,40 @@ function mix() {
   return recipes.map(([key]) => key).filter((key) => $(key).checked)
 }
 async function compile(options = {}) {
+  if (options.pluginName) {
+    if (options.plugin) throw Error('Use pluginName or plugin, not both.')
+    const model = models.get(options.pluginName)
+    if (!model)
+      throw Error(
+        'Unknown pluginName. Use the name from geist_factory_train_webgpu in this tab first.',
+      )
+    options.plugin = model
+  }
+  if (options.baseFont === 'custom' && !custom)
+    throw Error(
+      'Choose a custom font in the file picker first, or use sans or mono.',
+    )
+  if (options.mix && new Set(options.mix).size !== options.mix.length)
+    throw Error('Remove duplicate names in mix.')
+  if (
+    options.words &&
+    (options.words.length > 16 ||
+      options.words.some(
+        (w) => !/^[ -~]{1,40}$/.test(w) || w.includes(',') || !w.trim(),
+      ))
+  )
+    throw Error(
+      'Use up to 16 nonempty ASCII phrases, each under 41 characters without commas.',
+    )
+  if (options.plugin && recipes.some(([key]) => key === options.plugin.name))
+    throw Error('Give your model a name distinct from the built-in recipes.')
+
   const id = ++generation
   clearTimeout(timer)
   $('status').textContent = 'Compiling font…'
   $('copy').disabled = true
   for (const ext of ['woff2', 'ttf']) $(ext).removeAttribute('href')
   if (options.plugin) {
-    if (recipes.some(([key]) => key === options.plugin.name))
-      throw Error('Choose a unique model name')
     activePlugin = options.plugin
   }
   if (options.mix) {
@@ -101,8 +130,6 @@ async function compile(options = {}) {
   }
   if (activePlugin) $('neural_slop').checked = false
   if (options.baseFont) {
-    if (options.baseFont === 'custom' && !custom)
-      throw Error('Select a custom font file first')
     $('base').value = options.baseFont
   }
   if (options.style) $('style').value = options.style
@@ -114,22 +141,17 @@ async function compile(options = {}) {
     .value.split(',')
     .map((x) => x.trim())
     .filter(Boolean)
-  const response = await fetch('/compile', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      base,
-      mix: keys,
-      words,
-      style: $('style').value,
-      plugin: activePlugin,
-      font: base === 'custom' ? custom.data : undefined,
-    }),
+  if (keys.includes('redline') && !words.length)
+    throw Error('Enter a word to mark, or remove redline.')
+  const next = await compileFont({
+    base,
+    mix: keys,
+    words,
+    style: $('style').value,
+    plugin: activePlugin,
+    font: base === 'custom' ? custom.data : undefined,
   })
-  const next = await response.json()
-  if (!response.ok) throw Error(next.error)
-  const bytes = (ext) =>
-    Uint8Array.from(atob(next.fonts[ext]), (c) => c.charCodeAt(0))
+  const bytes = (ext) => next.fonts[ext]
   const loaded = await new FontFace('Geist Mega', bytes('woff2')).load()
   if (id !== generation) throw Error('A newer mix replaced this build')
   if (face) document.fonts.delete(face)
@@ -176,10 +198,14 @@ async function compile(options = {}) {
     (build.woff2 / 1024).toFixed(1) +
     ' KiB WOFF2 · ' +
     build.lookups +
-    ' lookups'
+    ' lookups · ' +
+    build.compileMs +
+    ' ms'
   $('copy').disabled = false
   return {
     woff2Bytes: build.woff2,
+    ttfBytes: build.fonts.ttf.length,
+    compileMs: build.compileMs,
     lookups: build.lookups,
     css: settings,
     downloadUrls: { ...urls },
@@ -224,8 +250,8 @@ const colors = {
 }
 const captions = {
   plain: 'Plain',
-  negative: 'Doesn’t sound like me',
-  positive: 'Sounds like me',
+  negative: 'Keep plain (negative)',
+  positive: 'Apply style (positive)',
   keyword: 'Keyword',
   constant: 'Constant',
   string: 'String',
@@ -311,6 +337,7 @@ hardware.then(({ backend, adapter }) => {
 })
 async function train({
   name,
+  compact = false,
   positiveText,
   negativeText,
   classes,
@@ -329,6 +356,10 @@ async function train({
   if (!Number.isInteger(epochs) || epochs < 1 || epochs > 500)
     throw Error('Use 1 to 500 epochs')
   const syntax = !!classes
+  if (syntax && (positiveText !== undefined || negativeText !== undefined))
+    throw Error(
+      'Use classes alone for syntax. Remove positiveText and negativeText.',
+    )
   if (syntax && Object.keys(classes).length < 2)
     throw Error('Supply plain and at least one syntax class')
   const groups = syntax
@@ -358,6 +389,7 @@ async function train({
       curve,
     )
     latest = result.plugin
+    models.set(name, latest)
     curve(result.losses, result.trainMs)
     $('validation').textContent = result.validationCount
       ? 'Unseen accuracy ' +
@@ -375,7 +407,14 @@ async function train({
     )
     link.download = name + '.json'
     link.hidden = false
-    return result
+    const { plugin, losses, ...metrics } = result
+    return {
+      name,
+      pluginName: name,
+      states,
+      initialLoss: losses[0],
+      ...(compact ? metrics : result),
+    }
   } catch (e) {
     $('validation').textContent = e.message
     throw e
@@ -413,7 +452,12 @@ $('fit').onclick = async () => {
 }
 editor.addEventListener('input', () => (editor.dataset.edited = 'true'))
 function testText({ text, palette, ss01 }) {
-  if (!hbFont || $('copy').disabled) throw Error('Compile a font first')
+  if (!text.trim())
+    throw Error(
+      'Provide a nonempty text sample, for example: If the API is ready, return false.',
+    )
+  if (!hbFont || $('copy').disabled)
+    throw Error('Await geist_factory_compile_megafont before testing text.')
   editor.value = text
   editor.dataset.edited = 'true'
   if (palette) $('palette').value = palette
@@ -475,6 +519,8 @@ register(keys, {
     const { backend, adapter } = await hardware
     return {
       plugins: keys,
+      trained: [...models.keys()],
+      offlineReady: $('offline').dataset.ready === 'yes',
       activeMix: [...mix(), ...(activePlugin ? [activePlugin.name] : [])],
       baseFont: $('base').value,
       baseFonts: ['sans', 'mono', 'custom'],
@@ -498,3 +544,32 @@ register(keys, {
   test_text: testText,
 })
 compile().catch(announce)
+
+offlineReady.then(
+  () => {
+    $('offline').textContent = 'Offline Ready'
+    $('offline').dataset.ready = 'yes'
+    const since = performance.now()
+    let requests = 0
+    const update = () => {
+      $('network').textContent =
+        (navigator.onLine ? '' : 'Offline · ') +
+        requests +
+        ' requests since ready'
+    }
+    const observer = new PerformanceObserver((list) => {
+      requests += list
+        .getEntries()
+        .filter((e) => e.startTime >= since && /^https?:/.test(e.name)).length
+      update()
+    })
+    observer.observe({ type: 'resource' })
+    addEventListener('offline', update)
+    addEventListener('online', update)
+    update()
+  },
+  (e) => {
+    $('offline').textContent = 'Cache unavailable'
+    announce(e)
+  },
+)

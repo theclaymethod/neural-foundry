@@ -1,7 +1,6 @@
 """Train an Elman RNN, vector-quantize its hidden space, then lower to GSUB."""
 
 import re, string
-import numpy as np
 from ..compiler import SmartFontPlugin
 from .word_rules import STYLES
 
@@ -18,6 +17,8 @@ def predict(model, word):
 
 
 def train(positive, negative, name, style="highlight", states=64, seed=0, classes=None):
+    import numpy as np
+
     if not 2 <= states <= 128:
         raise ValueError("Use 2 to 128 states")
     if classes:

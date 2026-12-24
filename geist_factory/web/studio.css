@@ -347,3 +347,63 @@ footer {
 main:has([value='train']:not([hidden])) #editor {
   height: 207px;
 }
+.offline-info {
+  margin-left: auto;
+  margin-right: 24px;
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.offline-info strong {
+  font-weight: 500;
+  font-size: 17px;
+}
+#offline {
+  font: 14px Mono;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #edece7;
+}
+#offline[data-ready] {
+  color: #17683d;
+  background: #dcefe2;
+}
+#offline[data-ready]::before {
+  content: '✓ ';
+  font-weight: bold;
+}
+@media (max-width: 1050px) {
+  header {
+    flex-wrap: wrap;
+  }
+  .offline-info {
+    order: 3;
+    flex-basis: 100%;
+    margin: 0;
+  }
+  .offline-info strong {
+    font-size: 14px;
+  }
+}
+#network {
+  font: 13px Mono;
+  color: var(--muted);
+}
+.offline-info {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 20px;
+  row-gap: 2px;
+}
+.offline-info strong {
+  grid-row: 1/3;
+}
+#offline {
+  justify-self: start;
+}
+@media (max-width: 650px) {
+  .offline-info {
+    display: flex;
+  }
+}

@@ -195,7 +195,7 @@ def run():
 def verify_webgpu_exports():
     """Actual Chrome Metal exports, independently replayed with uharfbuzz."""
     import json
-    from .server import exported
+    from .browser import exported
 
     for preset in ["voice", "syntax"]:
         model = json.loads(

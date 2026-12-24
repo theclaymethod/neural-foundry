@@ -12,6 +12,11 @@
   <body>
     <header>
       <h1>Geist Factory<span>.</span></h1>
+      <div class="offline-info">
+        <strong>100% in your browser · Works offline</strong
+        ><span id="offline" aria-live="polite">Preparing offline cache…</span
+        ><span id="network"></span>
+      </div>
       <a href="/architecture">How it works ↗</a>
     </header>
     <ui-tabs id="tabs" default-value="mix">
@@ -79,8 +84,7 @@
           </div>
           <button id="fit">Fit on WebGPU &amp; Mix Into Mega-Font</button>
           <p class="privacy" id="notice">
-            Training text stays in this browser. The local compiler receives the
-            fitted model.
+            Training data and font files stay on this device.
           </p>
         </ui-tabs-panel>
         <ui-tabs-panel value="inspect" keep-mounted>

@@ -52,9 +52,9 @@ footer output{font-size:clamp(15px,1.4vw,24px);color:var(--accent)}
 </main>
 <footer><strong>Geist Mega</strong><output id="result">Compiling…</output></footer>
 <script type="module">
-const r=await fetch('/compile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({base:'sans',mix:['hex','shortcuts','sparkline','spoilers','redline','codeshape','neural_slop'],words:['leverage','circle back','synergy'],style:'redline'})})
-const build=await r.json()
-document.fonts.add(await new FontFace('Geist Mega',Uint8Array.from(atob(build.fonts.woff2),c=>c.charCodeAt(0))).load())
+import {compileFont} from './compiler.js'
+const build=await compileFont({base:'sans',mix:['hex','shortcuts','sparkline','spoilers','redline','codeshape','neural_slop'],words:['leverage','circle back','synergy'],style:'redline'})
+document.fonts.add(await new FontFace('Geist Mega',build.fonts.woff2).load())
 document.querySelector('#result').textContent=(build.woff2/1024).toFixed(1)+' KiB WOFF2 · '+build.lookups+' GSUB lookups'
 </script>
 </body></html>

@@ -16,6 +16,9 @@ include = ["geist_factory*"]
 geist_factory = ["assets/*","web/*"]
 
 [tool.pytest.ini_options]
-testpaths = ["geist_factory"]
-python_files = ["verify.py"]
+testpaths = ["geist_factory","tests"]
+python_files = ["verify.py","verify_*.py"]
 python_functions = ["verify_*"]
+
+[project.optional-dependencies]
+test = ["playwright>=1.50","pytest>=8"]
