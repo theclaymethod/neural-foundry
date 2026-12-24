@@ -43,7 +43,7 @@ Mark stiff abstractions and keep concrete everyday language plain. Generate posi
     "states": 64,
     "epochs": 120,
     "positiveText": "synergy alignment enablement operationalize scalable seamless actionable optimize ideation strategically incentivize disruptive deployment activation empowerment impactful modernization leverage holistic integration collaboratively transform visibility accelerate hyperalignment synergization deployability ideationally streamlinification ecosystemization",
-    "negativeText": "we fix bike bring apples tomorrow is ask menu home tea talk visit book send notes walk bake coffee today friends water share open beach snow lamp grass desk milk",
+    "negativeText": "we fix try bring in tomorrow is ask menu home tea talk visit book send notes walk bake coffee today friends water share open beach snow lamp grass desk milk",
     "style": "highlight",
     "compact": true
   },
@@ -137,7 +137,7 @@ Generate a voice model, then combine it with six explicit plugins. Reserve an ex
     "states": 64,
     "epochs": 120,
     "positiveText": "synergy alignment enablement operationalize scalable seamless actionable optimize ideation strategically incentivize disruptive deployment activation empowerment impactful modernization leverage holistic integration collaboratively transform visibility accelerate hyperalignment synergization deployability ideationally streamlinification ecosystemization",
-    "negativeText": "we fix bike bring apples tomorrow is ask menu home tea talk visit book send notes walk bake coffee today friends water share open beach snow lamp grass desk milk",
+    "negativeText": "we fix try bring in tomorrow is ask menu home tea talk visit book send notes walk bake coffee today friends water share open beach snow lamp grass desk milk",
     "style": "highlight",
     "compact": true
   },

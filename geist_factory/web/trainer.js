@@ -155,6 +155,12 @@ const logits = (w, h, K) =>
     const p = OUT + k * (D + 1)
     return h.reduce((s, v, j) => s + v * w[p + j], w[p + D])
   })
+const softmax = (z) => {
+  const high = Math.max(...z),
+    e = z.map((v) => Math.exp(v - high)),
+    total = e.reduce((a, b) => a + b)
+  return e.map((v) => v / total)
+}
 function cpuEngine(samples, K) {
   let w = initial(),
     previous,
@@ -204,69 +210,142 @@ function cpuEngine(samples, K) {
 }
 
 // Project the learned recurrence onto a finite codebook. State 0 resets a word.
+// Compress the network into a finite state table in three steps: cluster the
+// hidden states, snap each transition to a nearby cluster, then search nearby
+// targets for the table that best explains the training words.
 function quantize(w, samples, states, K) {
+  const NEAR = 6,
+    PASSES = 16,
+    PRIOR = 0.5,
+    SMOOTH = 0.02
+  const letters = samples.map(([x]) => x),
+    label = samples.map(([, y]) => y)
+  const describe = (h) => [...h, ...softmax(logits(w, h, K))]
+  const distance = (a, b) => a.reduce((d, v, j) => d + (v - b[j]) ** 2, 0)
+
   const cloud = []
-  for (const [x] of samples) {
+  for (const x of letters) {
     let h = zero()
-    for (const c of x) {
-      h = advance(w, h, c)
-      cloud.push(h)
-    }
+    for (const c of x) cloud.push((h = advance(w, h, c)))
     cloud.push(h, h)
   }
-  let centers = Array.from(
-    { length: states - 1 },
-    (_, i) => cloud[Math.floor((i * cloud.length) / (states - 1))],
-  )
-  function nearest(h) {
+  const points = cloud.map(describe)
+
+  let seed = 47
+  const random = () =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+  let centers = [points[0]]
+  const gap = points.map((p) => distance(p, points[0]))
+  while (centers.length < states - 1) {
+    let left = random() * gap.reduce((a, b) => a + b),
+      pick = 0
+    while (pick < gap.length - 1 && (left -= gap[pick]) > 0) pick++
+    centers.push(points[pick])
+    points.forEach((p, i) => {
+      gap[i] = Math.min(gap[i], distance(p, points[pick]))
+    })
+  }
+  const ranked = (p) =>
+    centers
+      .map((c, i) => [distance(p, c), i])
+      .sort((a, b) => a[0] - b[0])
+      .map(([, i]) => i)
+  const nearest = (p) => {
     let best = Infinity,
       index = 0
-    for (let i = 0; i < centers.length; i++) {
-      let d = 0
-      for (let j = 0; j < D; j++) d += (h[j] - centers[i][j]) ** 2
+    centers.forEach((c, i) => {
+      const d = distance(p, c)
       if (d < best) {
         best = d
         index = i
       }
-    }
+    })
     return index
   }
-  for (let r = 0; r < 15; r++) {
-    const sums = centers.map(zero),
-      sizes = centers.map(() => 0)
-    for (const h of cloud) {
-      const i = nearest(h)
-      sizes[i]++
-      for (let j = 0; j < D; j++) sums[i][j] += h[j]
-    }
-    centers = centers.map((h, i) =>
-      sizes[i] ? sums[i].map((v) => v / sizes[i]) : h,
-    )
+  const mean = (rows, fallback) =>
+    rows.length
+      ? rows[0].map((_, j) => rows.reduce((t, r) => t + r[j], 0) / rows.length)
+      : fallback
+  let hidden = centers.map((c) => c.slice(0, D))
+  for (let round = 0; round < 20; round++) {
+    const members = centers.map(() => [])
+    points.forEach((p, i) => members[nearest(p)].push(i))
+    centers = centers.map((c, i) => mean(members[i].map((m) => points[m]), c))
+    hidden = hidden.map((h, i) => mean(members[i].map((m) => cloud[m]), h))
   }
-  const book = [zero(), ...centers]
-  const table = {
-    transition: book.map((h) =>
-      Array.from({ length: 26 }, (_, c) => 1 + nearest(advance(w, h, c))),
+
+  const book = [zero(), ...hidden]
+  const targets = book.map((h) =>
+    Array.from({ length: 26 }, (_, c) =>
+      ranked(describe(advance(w, h, c))).map((i) => i + 1),
     ),
-    head: book.map((h) => {
-      const z = logits(w, h, K)
-      return z.indexOf(Math.max(...z))
-    }),
+  )
+  const transition = targets.map((row) => row.map(([first]) => first))
+  const prior = book.map((h) => softmax(logits(w, h, K)))
+  const weight = samples.map(() => 1)
+  const end = (x) => x.reduce((state, c) => transition[state][c], 0)
+  let scores
+  const estimate = () => {
+    const counts = prior.map((row) => row.map((p) => p * PRIOR))
+    letters.forEach((x, i) => (counts[end(x)][label[i]] += weight[i]))
+    scores = counts.map((row) => {
+      const total = row.reduce((a, b) => a + b) + SMOOTH * K
+      return row.map((n) => Math.log((n + SMOOTH) / total))
+    })
   }
-  // Quantization can merge final states. Calibrate each occupied state from
-  // training labels alone, retaining the neural prediction on ties.
-  const counts = book.map(() => new Uint32Array(K))
-  for (const [letters, label] of samples) {
-    const end = letters.reduce((state, c) => table.transition[state][c], 0)
-    counts[end][label]++
+  const winner = (row) => row.indexOf(Math.max(...row))
+  const wrong = (i) => winner(scores[end(letters[i])]) !== label[i]
+  const visits = (x, state, c) => {
+    let at = 0
+    for (const letter of x) {
+      if (at === state && letter === c) return true
+      at = transition[at][letter]
+    }
+    return false
   }
-  table.head = table.head.map((prediction, i) => {
-    const row = counts[i]
-    const peak = Math.max(...row)
-    const first = row.indexOf(peak)
-    return row.lastIndexOf(peak) === first ? first : prediction
-  })
-  return table
+  // Once nearby moves settle, any word still misread gains weight each pass and
+  // may route through any state.
+  let repairing = false
+  estimate()
+  for (let pass = 0; pass < PASSES; pass++) {
+    if (repairing) {
+      const misread = samples.map((_, i) => i).filter(wrong)
+      if (!misread.length) break
+      for (const i of misread) weight[i] *= 2
+      estimate()
+    }
+    let moved = false
+    for (let state = 0; state < states; state++)
+      for (let c = 0; c < 26; c++) {
+        const affected = samples
+          .map((_, i) => i)
+          .filter((i) => visits(letters[i], state, c))
+        if (!affected.length || (repairing && !affected.some(wrong))) continue
+        const current = transition[state][c]
+        const likelihood = (target) => {
+          transition[state][c] = target
+          return affected.reduce(
+            (sum, i) => sum + weight[i] * scores[end(letters[i])][label[i]],
+            0,
+          )
+        }
+        let best = current,
+          high = likelihood(current) + 1e-6
+        const options = targets[state][c]
+        for (const target of repairing ? options : options.slice(0, NEAR)) {
+          const value = likelihood(target)
+          if (value > high) {
+            high = value
+            best = target
+          }
+        }
+        transition[state][c] = best
+        moved ||= best !== current
+      }
+    estimate()
+    repairing ||= !moved || pass >= 3
+  }
+  return { transition, head: scores.map(winner) }
 }
 
 export async function fit(

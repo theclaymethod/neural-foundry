@@ -79,4 +79,6 @@ geist-foundry build --base geist_factory/assets/JetBrainsMono.ttf \
   --mix codeshape shortcuts hex neural:syntax --name "Syntax Notes"
 ```
 
+Folders `prose` and `legal` in `examples/train_data/` hold the other two datasets shown in the studio. The `legal` folder is binary and suits `--style redline`.
+
 The SDK accepts the same base path through `build(plugins, base=path)`. Use a licensed TTF, OTF or WOFF2 with printable ASCII. Base advances and units per em drive the painters. To train with NumPy, call `train("", "", "syntax", classes={"plain": "we the you", "keyword": "push pop yield"})` from `geist_factory.primitives.neural_fsm`, then wrap the result with `neural_fsm(model)`. Version 1 exports hold a binary head and a style. Version 2 exports hold ordered class names with plain at index zero and one integer class index per state. Both formats use one 26-column transition row per state.

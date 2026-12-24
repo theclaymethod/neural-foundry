@@ -1,1 +1,1 @@
-return import export assert await repeat yield default select insert format print convert inspect redirect collect
+return returns import imports importing export exports exporting async await awaits awaiting yield yields yielding throw throws throwing raise raises catch catches extend extends extending implement implements implementing assert asserts asserting delete deletes continue continues match matches matching switch switches instanceof typeof class struct trait interface namespace abstract static const while else break

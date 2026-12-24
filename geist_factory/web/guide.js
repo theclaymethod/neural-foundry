@@ -3,7 +3,7 @@ const voice = {
   positiveText:
     'synergy alignment enablement operationalize scalable seamless actionable optimize ideation strategically incentivize disruptive deployment activation empowerment impactful modernization leverage holistic integration collaboratively transform visibility accelerate hyperalignment synergization deployability ideationally streamlinification ecosystemization',
   negativeText:
-    'we fix bike bring apples tomorrow is ask menu home tea talk visit book send notes walk bake coffee today friends water share open beach snow lamp grass desk milk',
+    'we fix try bring in tomorrow is ask menu home tea talk visit book send notes walk bake coffee today friends water share open beach snow lamp grass desk milk',
 }
 const syntax = {
   plain:

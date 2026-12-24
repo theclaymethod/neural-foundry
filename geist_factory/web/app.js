@@ -3,9 +3,9 @@ import { compileFont, offlineReady } from './compiler.js'
 import * as hb from './index.mjs'
 import { fit, hardware, classify, words } from './trainer.js'
 import { register } from './tools.js'
-const demo = await (await fetch('/demo.json')).json()
-const voice = demo.human_vs_corposlop
-let activePlugin,
+const datasets = await (await fetch('/demo.json')).json()
+let dataset = datasets[0],
+  activePlugin,
   latest,
   custom,
   hbFont,
@@ -26,7 +26,7 @@ const recipes = [
 ]
 const samples = {
   Showcase:
-    'If API usage rises 10x in May, ping @alex.\nSet links to #FF4F00 with [Cmd]+[K].\nWeekly visits [2,5,8,4,9] are up.\nKeep the date ||under wraps||.\nSkip synergy and hyperalignment.',
+    'If API usage rises 10x, ping @alex.\nSet links to #FF4F00 with [Cmd]+[K].\nWeekly visits [2,5,8,4,9] are up.\nKeep the date ||under wraps||.\nSkip synergy and hyperalignment.',
   'Release note':
     'Press [Cmd]+[Shift]+[K] to search.\nThe new accent is #0A84FF.\nBuilds finish 3x faster (roughly 40s).\nStatus is "ready" for @maria.',
   'Weekly report':
@@ -56,7 +56,7 @@ $('samples').value = 'Showcase'
 editor.value = samples.Showcase
 $('samples').addEventListener('valuechange', ({ detail }) => {
   editor.value = samples[detail.value]
-  editor.dataset.edited = 'true'
+  delete editor.dataset.edited
 })
 $('palette').value = theme()
 
@@ -333,8 +333,8 @@ const captions = {
   comment: 'Comment',
   entity: 'Entity',
 }
-function fields(groups, syntax) {
-  $('preset').value = syntax ? 'syntax' : 'voice'
+function fields(groups, labels = captions) {
+  const syntax = !('positive' in groups)
   $('paint').hidden = syntax
   $('classes').className = syntax ? 'syntax' : ''
   $('classes').replaceChildren()
@@ -346,7 +346,7 @@ function fields(groups, syntax) {
       const { size } = new Set(words(input.value))
       count.textContent = size + (size === 1 ? ' word' : ' words')
     }
-    label.append(captions[key], count)
+    label.append(labels[key], count)
     if (syntaxClasses.includes(key)) label.style.color = `var(--${key})`
     input.value = groups[key]
     input.name = key
@@ -358,14 +358,27 @@ function fields(groups, syntax) {
     $('classes').append(label)
   }
 }
-function loadDemo() {
-  const syntax = $('preset').value === 'syntax'
-  fields(syntax ? { plain: demo.syntax.plain, ...demo.syntax } : voice, syntax)
-  $('name').value = syntax ? 'syntax' : 'voice'
+for (const { id, label, train, style } of datasets) {
+  const item = document.createElement('ui-segmented-control-item')
+  item.setAttribute('value', id)
+  const detail = document.createElement('small')
+  detail.textContent =
+    'positive' in train
+      ? 'Two classes, ' + style
+      : 'Five syntax classes'
+  item.append(label, detail)
+  $('preset').append(item)
 }
-onValue('preset', loadDemo)
-$('demo').onclick = loadDemo
-loadDemo()
+function loadDataset() {
+  dataset = datasets.find(({ id }) => id === $('preset').value) || dataset
+  $('preset').value = dataset.id
+  fields(dataset.train, dataset.captions)
+  $('name').value = dataset.name
+  $('effect').value = dataset.style
+}
+onValue('preset', loadDataset)
+$('demo').onclick = loadDataset
+loadDataset()
 let history = []
 function plot(probe) {
   const canvas = $('curve'),
@@ -507,13 +520,16 @@ async function train({
           .map((k) => [k, classes[k]]),
       )
     : { negative: negativeText, positive: positiveText }
+  const curated = datasets.find(
+    ({ train }) =>
+      Object.keys(train).length === Object.keys(groups).length &&
+      Object.keys(train).every((k) => train[k] === groups[k]),
+  )
   const validation =
-    !syntax &&
-    negativeText === voice.negative &&
-    positiveText === voice.positive
-      ? [voice['unseen-negative'], voice['unseen-positive']]
-      : null
-  fields(groups, syntax)
+    curated && Object.keys(groups).map((k) => curated.unseen[k])
+  if (curated) dataset = curated
+  $('preset').value = curated?.id ?? ''
+  fields(groups, curated?.captions)
   $('name').value = name
   $('states').value = String(states)
   $('epochs').value = epochs
@@ -570,22 +586,23 @@ $('fit').onclick = async () => {
       e.value,
     ]),
   )
-  const syntax = $('preset').value === 'syntax'
   try {
     const { plugin } = await train({
       name: $('name').value,
       states: +$('states').value,
       epochs: +$('epochs').value,
       style: $('effect').value,
-      ...(syntax
-        ? { classes: values }
-        : { positiveText: values.positive, negativeText: values.negative }),
+      ...('positive' in values
+        ? { positiveText: values.positive, negativeText: values.negative }
+        : { classes: values }),
     })
+    const curated = !!$('preset').value
+    if (curated) $('codeshape').checked = 'plain' in values
     await compile({ plugin })
-    if (!editor.dataset.edited)
-      editor.value = syntax
-        ? 'If the API is "ready", return false.\nInspect the queryparser and collect data.\nThe API is 10x (roughly $40).\nAsk @alex to check [Cmd]+[K].'
-        : 'Skip the incentivization.\nTry synergization and workflowization.\nPress [Cmd]+[K] or choose #FF4F00.'
+    if (curated && !editor.dataset.edited) {
+      editor.value = dataset.sample
+      $('samples').value = ''
+    }
   } catch (e) {
     announce(e)
   }

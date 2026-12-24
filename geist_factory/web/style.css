@@ -27,8 +27,9 @@
   --string: #168141;
   --comment: #676871;
   --entity: #00787e;
-  --gutter: clamp(18px, 2.8vw, 48px);
-  --control: 32px;
+  --measure: 1320px;
+  --gutter: max(clamp(22px, 5vw, 64px), (100vw - var(--measure)) / 2);
+  --control: 34px;
   --mega-palette: --geist-mega-light;
   --mega-features: 'calt' 1, 'liga' 0;
 }
@@ -140,8 +141,8 @@ pre {
 .masthead {
   display: flex;
   align-items: center;
-  gap: 32px;
-  height: 56px;
+  gap: 40px;
+  height: 76px;
   padding: 0 var(--gutter);
   border-bottom: 1px solid var(--ink);
 }
@@ -160,7 +161,7 @@ pre {
   display: grid;
   place-items: center;
   flex: 1 0 auto;
-  padding: 0 11px;
+  padding: 0 14px;
   font-size: 13px;
   line-height: 1;
   white-space: nowrap;
@@ -240,19 +241,19 @@ pre {
     --control: 44px;
   }
   .masthead {
-    gap: 14px;
+    gap: 12px;
   }
   .wordmark {
     margin: 0;
     font-size: 19px;
   }
   .masthead .segments ui-segmented-control-item {
-    padding: 0 9px;
+    padding: 0 8px;
   }
 }
 
 .essay {
-  padding: 56px var(--gutter) 72px;
+  padding: 96px var(--gutter) 120px;
 }
 .essay h1 {
   font-size: clamp(40px, 6.4vw, 92px);
@@ -261,27 +262,27 @@ pre {
   letter-spacing: -0.045em;
 }
 .essay .result {
-  margin: 20px 0 56px;
+  margin: 28px 0 88px;
   font-size: 16px;
   color: var(--secondary);
 }
 .essay .columns {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 5vw;
+  gap: clamp(48px, 6vw, 88px);
 }
 .essay section {
-  padding-top: 14px;
+  padding-top: 20px;
   border-top: 1px solid var(--ink);
 }
 .essay table {
   width: 100%;
-  margin: 12px 0 14px;
+  margin: 16px 0 20px;
   border-collapse: collapse;
 }
 .essay th,
 .essay td {
-  padding: 11px 0;
+  padding: 16px 0;
   border-bottom: 1px solid var(--rule);
   text-align: left;
   font-weight: 400;
@@ -299,7 +300,7 @@ pre {
   text-align: right;
 }
 .essay pre {
-  margin: 14px 0 40px;
+  margin: 20px 0 56px;
   font-size: 13px;
   line-height: 1.65;
   white-space: pre-wrap;
@@ -316,7 +317,7 @@ pre {
 }
 @media (max-width: 760px) {
   .essay {
-    padding-top: 32px;
+    padding-block: 48px 72px;
   }
   .essay .columns {
     grid-template-columns: minmax(0, 1fr);

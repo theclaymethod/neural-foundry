@@ -1,5 +1,6 @@
 """Real Chrome offline acceptance and independent font replay."""
 
+import json
 import os
 from pathlib import Path
 from threading import Thread
@@ -13,6 +14,11 @@ from geist_factory.server import Handler, StaticServer, snapshot
 from geist_factory.shaping import Shaper
 
 playwright = pytest.importorskip("playwright.sync_api")
+
+
+ROOT = Path(__file__).parents[1]
+WEB = ROOT / "geist_factory" / "web"
+FLOORS = {"corporate": 85, "code": 80, "prose": 75, "legal": 80}
 
 
 def call(page, key, args=None):
@@ -32,7 +38,31 @@ def call(page, key, args=None):
     )
 
 
+def fit_dataset(page, dataset):
+    page.locator(f"#preset [value={dataset['id']}]").click()
+    page.locator("#fit").click()
+    page.wait_for_function(
+        """text => document.querySelector('#editor').value === text
+          && !document.querySelector('#copy').disabled""",
+        arg=dataset["sample"],
+        timeout=90000,
+    )
+    score = page.locator("#validation").inner_text()
+    print("Dataset", dataset["id"], score.replace("\n", " "), flush=True)
+    assert float(score.split("%")[0]) >= FLOORS[dataset["id"]], score
+    plain = "negative" if "negative" in dataset["train"] else "plain"
+    for label, text in dataset["train"].items():
+        result = call(page, "test_text", {"text": text})
+        expected = "plain" if label == plain else label
+        misread = [w["word"] for w in result["words"] if w["predicted"] != expected]
+        assert not misread, (dataset["id"], label, misread)
+    result = call(page, "test_text", {"text": "is use we us in it"})
+    assert {w["rendered"] for w in result["words"]} == {"plain"}, result["words"]
+    page.evaluate("delete document.querySelector('#editor').dataset.edited")
+
+
 def exercise(url, folder, proof=None):
+    datasets = json.loads((WEB / "demo.json").read_text())
     with playwright.sync_playwright() as p:
         browser = p.chromium.launch(
             channel=os.getenv("GEIST_CHROME", "chrome"),
@@ -74,6 +104,8 @@ def exercise(url, folder, proof=None):
         info = call(page, "list_plugins")
         assert info["offlineReady"] and info["webgpu"], info
         page.locator("ui-tabs-tab[value=train] button").click()
+        for dataset in datasets:
+            fit_dataset(page, dataset)
         outputs = {}
         for key in ("voice", "syntax", "prose", "utility"):
             config = skill["templates"][key]
@@ -156,6 +188,12 @@ def exercise(url, folder, proof=None):
 
 
 def verify_offline_compiler(tmp_path):
+    for dataset in json.loads((WEB / "demo.json").read_text()):
+        folder = ROOT / "examples" / "train_data" / dataset["folder"]
+        for label in dataset["train"]:
+            for part, prefix in (("train", ""), ("unseen", "unseen-")):
+                text = (folder / f"{prefix}{label}.txt").read_text().strip()
+                assert text == dataset[part][label], (dataset["id"], label)
     server = StaticServer(("127.0.0.1", 0), Handler)
     server.files = snapshot()
     thread = Thread(target=server.serve_forever, daemon=True)

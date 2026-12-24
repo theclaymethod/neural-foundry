@@ -4,7 +4,7 @@ Compile inline charts, color swatches, shortcut keys, spoiler covers and word st
 
 **100% in your browser · Works offline**
 
-![The Geist Foundry specimen with all seven plugins live in one font](proof/geist_foundry_hero.png)
+![The Geist Foundry specimen with all seven plugins live in one font](proof/geist_foundry_refined_hero.png)
 
 ## Get started
 
@@ -28,9 +28,20 @@ This project was called Geist Factory. The Python package is still `geist_factor
 
 ## Fit a model in the browser
 
-![The WebGPU Training Studio after an offline syntax fit on a custom base font](proof/geist_foundry_webgpu_studio.png)
+![The WebGPU Training Studio after an offline fit of the code syntax dataset](proof/geist_foundry_refined_studio.png)
 
-Open **WebGPU Training Studio**. Fit the voice demo or select Syntax highlighter to train five classes. The GPU computes the forward pass, gradients and updates. The browser quantizes the learned state space, then passes the integer model to a browser worker running the same Python compiler and fontTools in Pyodide. WebAssembly encodes WOFF2. Models and custom fonts stay in the tab. Save your files before reloading. An explicit CPU fallback is available when the browser lacks WebGPU.
+Open **WebGPU Training Studio** and pick an example dataset. Each keeps short everyday words such as `is`, `use` and `we` in its plain class and reserves an unseen list that never trains.
+
+| Dataset | Classes | Unseen accuracy |
+| --- | --- | --- |
+| Corporate slop | jargon highlighted, human voice plain | 43/48 (89.6%) |
+| Code syntax | keywords, constants, hedges, entities, plain | 55/64 (85.9%) |
+| Prose as code | connectors, metrics, qualifiers, entities, plain | 52/64 (81.3%) |
+| Legal redline | legalese redlined, everyday clauses plain | 81/96 (84.4%) |
+
+Scores come from 120-epoch, 64-state Chrome WebGPU runs on Apple Metal. The word lists are in `examples/train_data/` for the CLI. Edit any list to fit your own words. An edited dataset holds out the last fifth of each class instead.
+
+The GPU computes the forward pass, gradients and updates. The browser clusters the learned state space, refines the transitions against the training words, then passes the integer model to a browser worker running the same Python compiler and fontTools in Pyodide. WebAssembly encodes WOFF2. Models and custom fonts stay in the tab. Save your files before reloading. An explicit CPU fallback is available when the browser lacks WebGPU.
 
 Use **CodeShape** to color logic words, metrics, quotes, identifiers and caveats directly in the font. Combine it with a learned model for individual word categories. Choose **Custom font** to compile onto a licensed base, including the JetBrains Mono example in `geist_factory/assets/`.
 
@@ -40,7 +51,7 @@ A host model can start with `geist_factory_get_skill`. Its four ready-to-run tem
 
 ## Verify offline compilation
 
-Install `python -m pip install -e '.[test]'` and use Chrome with hardware WebGPU. Run `pytest -q`. The Playwright check switches a fresh context offline, exercises all four templates, verifies no requests during use, downloads both formats, loads a custom base and reloads from the Service Worker cache. It enables Chromium's WebMCP testing features and checks the registered tools against the page bridge where available. It compares HarfBuzz output and color tables against the Python build. Without Playwright the browser test skips. Set `GEIST_CHROME` for another installed Chromium channel. Set `GEIST_EXTRA_BASES` to additional local paths separated by the platform path separator.
+Install `python -m pip install -e '.[test]'` and use Chrome with hardware WebGPU. Run `pytest -q`. The Playwright check switches a fresh context offline, fits the four example datasets, exercises all four templates, verifies no requests during use, downloads both formats, loads a custom base and reloads from the Service Worker cache. It enables Chromium's WebMCP testing features and checks the registered tools against the page bridge where available. It compares HarfBuzz output and color tables against the Python build. Without Playwright the browser test skips. Set `GEIST_CHROME` for another installed Chromium channel. Set `GEIST_EXTRA_BASES` to additional local paths separated by the platform path separator.
 
 ## Make a family
 
@@ -76,7 +87,7 @@ The [live architecture view](http://127.0.0.1:8930/architecture) pairs the seven
 Inspired by [smart-fonts](https://github.com/blakecyze/smart-fonts). Code is MIT licensed. [Geist](https://github.com/google/fonts/tree/main/ofl/geist) and [Geist Mono](https://github.com/google/fonts/tree/main/ofl/geistmono) are bundled from Google Fonts under the SIL Open Font License 1.1. Distribute the corresponding notices in `geist_factory/assets/` with derived fonts. The bundled UI SDK controls use Apache 2.0, reproduced in `geist_factory/web/ui-sdk-LICENSE.txt`.
 
 
-[JetBrains Mono](https://github.com/google/fonts/tree/main/ofl/jetbrainsmono) is bundled with its OFL notice for custom-base verification. CodeShape is inspired by [codeshape](https://codeshape.vercel.app/). Browser shaping uses [harfbuzzjs](https://github.com/harfbuzz/harfbuzzjs) 1.6.4 with its bundled MIT license. To refresh the browser files after installing dependencies, copy `harfbuzz.js`, `harfbuzz.wasm` and `index.mjs` from `node_modules/harfbuzzjs/dist/` into `geist_factory/web/`. The two JSON examples ending in `-webgpu.json` were exported from 120-epoch Chrome WebGPU runs on Apple Metal with the provided demos.
+[JetBrains Mono](https://github.com/google/fonts/tree/main/ofl/jetbrainsmono) is bundled with its OFL notice for custom-base verification. CodeShape is inspired by [codeshape](https://codeshape.vercel.app/). Browser shaping uses [harfbuzzjs](https://github.com/harfbuzz/harfbuzzjs) 1.6.4 with its bundled MIT license. To refresh the browser files after installing dependencies, copy `harfbuzz.js`, `harfbuzz.wasm` and `index.mjs` from `node_modules/harfbuzzjs/dist/` into `geist_factory/web/`. The two JSON examples ending in `-webgpu.json` were exported from 120-epoch Chrome WebGPU runs on Apple Metal with the original demos.
 
 
 The browser bundles [Pyodide 0.29.3](https://github.com/pyodide/pyodide/tree/0.29.3), its Python standard library and [woff2-encoder](https://www.npmjs.com/package/woff2-encoder) 2.0.0. See the accompanying license files in `geist_factory/web/`. To refresh these assets run `sh scripts/vendor-browser.sh`. The local server packages installed fontTools sources and license alongside the Geist Foundry compiler at startup. Restart the server after editing the app, then refresh to activate the new cache.

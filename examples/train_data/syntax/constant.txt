@@ -1,1 +1,1 @@
-true false none undefined null infinite negative positive finite absolute empty inactive active native
+true false null none nil undefined infinity PageSize BufferSize BlockSize CacheSize HeapSize StackSize ChunkSize FontSize GridSize TileSize PoolSize WindowSize FrameSize SampleSize RateLimit TimeLimit MemoryLimit RetryLimit ByteLimit RowLimit DepthLimit SpeedLimit CallLimit UserLimit LineLimit ReadTimeout WriteTimeout ConnectTimeout LoginTimeout LockTimeout SocketTimeout CacheTimeout ReadyState IdleState OpenState

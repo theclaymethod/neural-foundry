@@ -1,15 +1,100 @@
-{
-  "syntax": {
-    "keyword": "return import export assert await repeat yield default select insert format print convert inspect redirect collect",
-    "constant": "true false none undefined null infinite negative positive finite absolute empty inactive active native",
-    "entity": "UserManager EventHandler DataLoader FileReader StreamWriter DataProcessor NetworkAdapter RouteBuilder QueryParser ImageRenderer",
-    "plain": "we the this to a that in all is was as for from with by or at and it our my are use by you your see can show works make on an",
-    "comment": "probably possibly typically approximately usually essentially presumably potentially generally apparently occasionally"
+[
+  {
+    "id": "corporate",
+    "label": "Corporate slop",
+    "name": "corporate-slop",
+    "folder": "human_vs_corposlop",
+    "style": "highlight",
+    "captions": {
+      "positive": "Corporate slop, highlighted",
+      "negative": "Human voice, kept plain"
+    },
+    "sample": "We need hyperalignment, not dinner.\nIs it empowering to use synergization?\nTry soup, butter and hyperautomation.",
+    "train": {
+      "positive": "synergy synergize synergistic alignment enablement empowerment empower operationalize operationalization operational optimization optimize transformation transformational transformative ideation innovation innovative acceleration accelerate scalability scalable adaptability profitability interoperability deployment deployable monetization monetize evangelize incentivize incentivization leverage leveraging streamline streamlined strategize strategically strategic prioritize prioritization utilize utilization capitalize revolutionize modernize modernization commercialize actionable impactful holistic holistically seamless seamlessly frictionless disruptive disruption paradigm stakeholder deliverables omnichannel hyperscale hyperpersonalized orchestration orchestrate productize productization ecosystem verticalization gamification democratize contextualize conceptualize maximize onboarding upskilling proactive proactively granularity bandwidth visibility accountability sustainability engagement activation integration collaboration collaborative multifaceted intricacies underscoring fostering showcasing comprehensive groundbreaking unparalleled delving tapestry pivotal robustness unlocking elevate supercharge",
+      "negative": "is it we us use in on at to of by my me he she you they the and or but not for so if as an a this that with from was are be can do did will have here there then when where what who how now our its had has him her were all any one two out up off no yes too very just milk bread water coffee tea apple kitchen garden window door table house street school friend mother brother dog cat bird rain snow sun morning evening night today walk run sleep eat drink read write talk laugh cook wash carry bring open close find keep give take small warm cold blue green happy tired station question apartment"
+    },
+    "unseen": {
+      "positive": "hyperalignment synergization deployability ideationally streamlinification ecosystemization workflowization evangelization strategization impactfulness actionability transformationally collaboratively operationally incentivized optimizable empowering monetizable personalization hyperautomation reimagining harnessing proactiveness digitalization",
+      "negative": "beach bicycle blanket butter candle dinner flower grass hammer jacket lemon music paper pillow river soup sweater tree your into them down before again"
+    }
   },
-  "human_vs_corposlop": {
-    "positive": "synergy operationalization optimization transformation engagement alignment ideation empowerment innovation acceleration\nscalability adaptability profitability interoperability enablement deployment monetization evangelization incentivization\nleverage streamline strategize synergize prioritize utilize capitalize revolutionize modernize commercialize\ncrossfunctional omnichannel actionable impactful scalable sustainable frictionless seamless holistic transformative disruptive\nstrategically proactively dynamically operationally collaboratively efficiently effectively fundamentally holistically\npersonalization deliverables opportunities capabilities initiatives stakeholders partnerships solutions workflows ecosystems\nmethodology excellence paradigm bandwidth enterprise visibility feasibility infrastructure management segmentation integration\ndigitization activation gamification optimization enablement accelerator alignment strategic proactive enterprise",
-    "unseen-negative": "milk snow wind beach sky raincoat tea sing bike swim draw desk bookshop grass lamp chair bikepark warm dog fish",
-    "unseen-positive": "hyperalignment synergization enablementation interoperabilization strategification impactfulness optimizability\nactionability frictionlessness transformationally innovational accelerationism ecosystemization incentivizable\nstreamlinification crossplatformization paradigmatically collaborativity workflowization deployability",
-    "negative": "I you he she we they me us it a an the or and but to in from this that was were is are will be can how do did so then\nopen press save draft file new copy send my your for with on at over sun moon rain water food eat drink dogs cats\nlet meet lunch tomorrow today go run walk build make fix write read see hear share note book look road town home here\npick choose paint color orange green blue black red chart sales week trend door key keep hide secret spoiler text hidden\nplease thanks good nice bad easy simple hard work time team call talk send message tell find start stop use type change\nspring summer morning evening friends apples children little paper coffee table garden window bicycle kitchen bread"
+  {
+    "id": "code",
+    "label": "Code syntax",
+    "name": "code-syntax",
+    "folder": "syntax",
+    "style": "highlight",
+    "captions": {
+      "plain": "Plain, kept uncolored",
+      "keyword": "Keywords",
+      "constant": "Constants",
+      "comment": "Hedges and notes",
+      "entity": "Entities"
+    },
+    "sample": "use QueryBuilder in user_id\nawait StreamReader or return null\nif not true: raise EventHandler\narguably we use it, fixme",
+    "train": {
+      "plain": "is it we us use in on at to of by my me he she you they the and or but not for so if as an a this that with from was are be can do did will have here there then when where what who how now our its had has him her were all any one two out up off no yes too very just value name list item data file line text run set get add show make new old next last first find open read write call send need want keep look",
+      "keyword": "return returns import imports importing export exports exporting async await awaits awaiting yield yields yielding throw throws throwing raise raises catch catches extend extends extending implement implements implementing assert asserts asserting delete deletes continue continues match matches matching switch switches instanceof typeof class struct trait interface namespace abstract static const while else break",
+      "constant": "true false null none nil undefined infinity PageSize BufferSize BlockSize CacheSize HeapSize StackSize ChunkSize FontSize GridSize TileSize PoolSize WindowSize FrameSize SampleSize RateLimit TimeLimit MemoryLimit RetryLimit ByteLimit RowLimit DepthLimit SpeedLimit CallLimit UserLimit LineLimit ReadTimeout WriteTimeout ConnectTimeout LoginTimeout LockTimeout SocketTimeout CacheTimeout ReadyState IdleState OpenState",
+      "comment": "todo fixme hack workaround deprecated probably possibly usually typically apparently presumably potentially generally occasionally roughly basically actually essentially approximately supposedly allegedly hopefully eventually currently previously technically practically theoretically normally ideally frequently temporarily deliberately intentionally obviously originally sporadically",
+      "entity": "UserManager EventHandler DataLoader FileReader StreamWriter DataProcessor NetworkAdapter RouteBuilder TokenParser ViewRenderer CacheManager QueueHandler TextReader LogWriter JsonLoader MailProcessor LinkBuilder SchemaParser ImageLoader RecordWriter QueryParser ImageRenderer FileManager ListBuilder RequestHandler SessionManager TaskScheduler ConfigLoader MessageBroker PluginLoader TableRenderer FormBuilder StateManager BlockParser ThreadScheduler PacketReader VideoRenderer SocketHandler"
+    },
+    "unseen": {
+      "plain": "user time work page view test move start stop turn take give your them into over",
+      "keyword": "imported exported returned returning raising catching deleting switching extended implemented awaited continued",
+      "constant": "BatchSize QueueSize WordSize ImageSize PacketSize TokenLimit UploadLimit DiskLimit IdleTimeout RequestTimeout ClosedState TestTimeout",
+      "comment": "ostensibly conceivably reportedly seemingly arguably accidentally historically incidentally admittedly unfortunately initially marginally",
+      "entity": "QueryBuilder SessionLoader EventEmitter PageRenderer TokenManager RequestParser CacheLoader MessageHandler StreamReader RouteManager JobScheduler ServerAdapter"
+    }
+  },
+  {
+    "id": "prose",
+    "label": "Prose as code",
+    "name": "prose-reader",
+    "folder": "prose",
+    "style": "highlight",
+    "captions": {
+      "plain": "Plain prose, kept uncolored",
+      "keyword": "Connectors",
+      "constant": "Metrics and units",
+      "comment": "Qualifiers",
+      "entity": "Technical entities"
+    },
+    "sample": "We use it in the garden, whatsoever.\nThe decoder can ideally make nine gigajoules.\nThereof the resolver is purportedly quiet.",
+    "train": {
+      "plain": "is it we us use in on at to of by my me he she you they the and or but not for so if as an a this that with from was are be can do did will have here there then when where what who how now our its had has him her were all any one two out up off no yes too very just team plan week people work room table paper story house garden coffee water walk talk read write meet send share make look feel think small large early late open quiet simple clear",
+      "keyword": "because although unless therefore thereby thereafter therein thereupon therefrom thereto whereas whereby wherein whereupon wherever wherefore whereafter whereto hereafter herein hereupon hereto however whoever whatever whichever whenever whosoever whichsoever moreover furthermore nevertheless nonetheless henceforth forthwith regardless otherwise likewise despite hence thus besides",
+      "constant": "percent percentage kilobytes megabytes gigabytes exabytes milliseconds microseconds seconds minutes kilometers centimeters micrometers meters milligrams kilograms centigrams grams kilowatts megawatts milliwatts watts megahertz gigahertz milliliters deciliters liters kilojoules megajoules joules kilovolts millivolts volts megapixels gigapixels pixels kilobits megabits gigabits decibels kilopascals megapascals milliamps microamps decimeters picoseconds picograms",
+      "comment": "probably possibly apparently presumably potentially generally typically usually occasionally roughly approximately supposedly allegedly arguably reportedly tentatively plausibly seemingly theoretically nominally provisionally conceivably ordinarily normally partially reasonably relatively perhaps maybe likely largely commonly essentially virtually superficially sporadically basically frequently fairly effectively intermittently loosely nearly principally predominantly customarily traditionally historically",
+      "entity": "parser compiler scheduler tokenizer classifier encoder renderer debugger controller optimizer container serializer handler router launcher listener dispatcher publisher subscriber emitter crawler scraper indexer profiler linker loader wrapper adapter balancer provisioner transformer processor connector validator generator iterator allocator orchestrator executor inspector server cluster buffer pointer monitor supervisor translator operator coordinator selector"
+    },
+    "unseen": {
+      "plain": "your them into over street window letter friend music river bring keep find start warm chair",
+      "keyword": "whomever whensoever whatsoever thenceforth howsoever notwithstanding albeit whereof thereof hereby thereunder whereunto",
+      "constant": "terabytes nanoseconds millimeters micrograms gigawatts kilohertz centiliters petabytes nanometers terabits kilopixels gigajoules",
+      "comment": "ostensibly purportedly ideally practically hypothetically marginally unofficially questionably speculatively broadly comparatively understandably",
+      "entity": "decoder resolver multiplexer preprocessor emulator deserializer formatter registrar simulator reducer aggregator bundler"
+    }
+  },
+  {
+    "id": "legal",
+    "label": "Legal redline",
+    "name": "legal-redline",
+    "folder": "legal",
+    "style": "redline",
+    "captions": {
+      "positive": "Legalese, redlined",
+      "negative": "Everyday clauses, kept plain"
+    },
+    "sample": "Pay the rent and use the garage.\nThe guarantor is liable hereunder.\nWe fix the heater, indemnities aside.",
+    "train": {
+      "positive": "heretofore herein hereof hereto hereby herewith hereinafter hereinabove thereof therein thereto thereby therewith thereafter therefrom whereas whereof wherein whereby whereupon notwithstanding indemnification indemnify indemnitee indemnitor indemnified aforementioned aforesaid pursuant covenants covenant severability arbitration arbitrator jurisdiction jurisdictional liability liabilities liable obligor obligee obligations lessor lessee licensor licensee assignor assignee assignment grantor grantee mortgagor mortgagee promisor promisee estoppel rescission termination remediation stipulation stipulated representations warranties warranty waiver forfeiture forfeited encumbrance conveyance remittance consequential punitive exculpatory fiduciary affidavit deposition adjudication adjudicated enforceability enforceable merchantability confidentiality nondisclosure perpetuity irrevocable irrevocably unenforceable interrogatory promissory executor testator easement garnishment subordination attestation ratification escrow plaintiff defendant appellant appellee trustee trustor beneficiary vendee donee legatee indenture debenture tenancy probate injunction injunctive restitution negligence malfeasance misfeasance acquiescence delegation disclaimer disclaimers infringement statutory contractual contractually severable hypothecation allegation mitigation incorporation dissolution expiration acceleration determination disputes jurisprudence usufruct decedent claimant respondent",
+      "negative": "is it we us use in on at to of by my me he she you they the and or but not for so if as an a this that with from was are be can do did will have here there then when where what who how now our its had has him her were all any one two out up off no yes too very just pay rent month week day date time call write send tell ask get keep fix clean paint move leave stay home house room door key roof yard car dog cat work job team money bill bank card cash price sell buy help need want agree sign name page copy share each both year early late notice water power heat chair table lamp couch bed bath floor wall rug oven fridge fence porch mother father brother neighbor kids summer spring today morning lunch dinner bread milk wash carry bring open close start fast slow big small new old good bad ready soon plan visit walk drive pick hang"
+    },
+    "unseen": {
+      "positive": "subrogation hereunder thereunder thereupon hereinbelow whereunder indemnities covenantor guarantor bailee lessors sublessee novation litigation arbitral assignability transferability revocation irrevocability abrogation stipulations defeasance appurtenant remand hereinbefore hereunto thereon hereon whereat indemnifying covenanted sublicensee sublessor transferee transferor bailor pledgor pledgee adjudicatory arbitrable forfeitable repudiation expropriation nonassignable encumbered testamentary intestate replevin",
+      "negative": "garage kitchen window phone letter street friend sister weekend winter broken finish heater carpet stairs mailbox your into them before back lights repair borrow pillow blanket sofa closet ceiling hallway basement shower uncle cousin evening breakfast laundry painter plumber driver ladder hammer under around again without tomorrow bucket"
+    }
   }
-}
+]

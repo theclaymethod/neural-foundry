@@ -4,7 +4,7 @@ Run `geist-foundry serve --port 8930`. Open http://127.0.0.1:8930/ in Chromium. 
 
 To check offline behavior, disconnect the page with Playwright's `context.setOffline(true)` after readiness. Train, switch bases, build, shape and download. Expect zero new HTTP requests during those actions. A separate offline refresh reads assets through the Service Worker. Clearing site storage requires a fresh initial load. Offline mode applies to the workbench. A hosted agent may have its own network requirements.
 
-Under **WebGPU Training Studio** choose the voice classifier or syntax highlighter. Load a demo or edit examples. The GPU performs the forward scan, backpropagation and gradient descent in WGSL. The chart tracks loss before quantization. Validation uses the exported integer model. If navigator.gpu is absent the page reports CPU fallback. If WebGPU is exposed without hardware, training reports an error. Check the actual backend before claiming a GPU run.
+Under **WebGPU Training Studio** choose one of four example datasets: corporate slop, code syntax, prose as code or legal redline. Edit any word list to retrain on your own data. The GPU performs the forward scan, backpropagation and gradient descent in WGSL. The chart tracks loss before quantization. Validation uses the exported integer model. If navigator.gpu is absent the page reports CPU fallback. If WebGPU is exposed without hardware, training reports an error. Check the actual backend before claiming a GPU run.
 
 ## Tool contracts
 
@@ -18,4 +18,4 @@ Open **WebMCP Inspector** for schemas and recent timings. Native WebMCP register
 
 ## Recovery
 
-If a model is unknown after reloading, train again or pass the saved plugin JSON. If a sample appears plain, compare individual predictions to rendered labels. Retest with `mix:[]` and the same pluginName to isolate rule priority. Keep punctuation and numeric syntax in test text. Use ASCII words alone for training. With no held-out examples the score is null. The unmodified voice demo has separate evaluation data. Never infer authorship from these synthetic scores.
+If a model is unknown after reloading, train again or pass the saved plugin JSON. If a sample appears plain, compare individual predictions to rendered labels. Retest with `mix:[]` and the same pluginName to isolate rule priority. Keep punctuation and numeric syntax in test text. Use ASCII words alone for training. With no held-out examples the score is null. The four unmodified example datasets have separate evaluation data. Never infer authorship from these synthetic scores.

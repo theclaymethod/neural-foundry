@@ -56,22 +56,13 @@
       <main>
         <ui-tabs-panel value="train" keep-mounted>
           <div class="heading">
-            <h2>Training data</h2>
-            <button id="demo" class="link">Load demo dataset</button>
+            <h2>Example datasets</h2>
+            <button id="demo" class="link">Restore this dataset</button>
           </div>
           <ui-segmented-control
             id="preset"
-            class="segments wide"
-            aria-label="Training preset"
-            default-value="voice"
-          >
-            <ui-segmented-control-item value="voice"
-              >Voice classifier</ui-segmented-control-item
-            >
-            <ui-segmented-control-item value="syntax"
-              >Syntax highlighter</ui-segmented-control-item
-            >
-          </ui-segmented-control>
+            aria-label="Example dataset"
+          ></ui-segmented-control>
           <div id="classes" data-agent-secret></div>
           <div class="options">
             <label class="field"
