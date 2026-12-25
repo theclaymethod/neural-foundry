@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from pathlib import Path
 from threading import Thread
 
@@ -83,6 +84,22 @@ def fit_scope(page):
     assert results == ["168", "41.8km"], results
 
 
+def telemetry(page, report):
+    """The bar beside the download describes the font just built. Return its link."""
+    shown = page.locator("#telemetry").inner_text()
+    assert f"{report['woff2Bytes']:,} bytes" in shown, shown
+    assert f"{report['lookups']:,} GSUB" in shown, shown
+    assert re.search(r"\d GPOS", shown), shown
+    assert 0 < float(page.locator("#ops").inner_text().rstrip("%")) < 100, shown
+    page.locator("#copy").click()
+    css = page.evaluate("navigator.clipboard.readText()")
+    for rule in ("@font-face", "letter-spacing: 0", "unicode-bidi: plaintext"):
+        assert rule in css, rule
+    page.locator("#share").click()
+    print("Telemetry", " ".join(shown.split()), flush=True)
+    return page.evaluate("navigator.clipboard.readText()")
+
+
 def exercise(url, folder, proof=None):
     datasets = json.loads((WEB / "demo.json").read_text())
     with playwright.sync_playwright() as p:
@@ -94,6 +111,7 @@ def exercise(url, folder, proof=None):
         context = browser.new_context(
             viewport={"width": 1560, "height": 938}, device_scale_factor=2
         )
+        context.grant_permissions(["clipboard-read", "clipboard-write"])
         page = context.new_page()
         errors, failures, requests = [], [], []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -172,6 +190,8 @@ def exercise(url, folder, proof=None):
                     destination = folder / ("browser." + ext)
                     download.value.save_as(destination)
                     assert destination.stat().st_size == report[ext + "Bytes"]
+                link = telemetry(page, report)
+                shared = page.locator("#editor").input_value()
                 if proof:
                     page.evaluate("document.activeElement.blur()")
                     page.screenshot(path=proof)
@@ -216,6 +236,13 @@ def exercise(url, folder, proof=None):
             text = page.locator("#editor").input_value()
             words = call(page, "test_text", {"text": text})["words"]
             print("Preset", preset, [(w["word"], w["rendered"]) for w in words])
+        assert link.startswith(url + "?preset="), link
+        page.goto(link)
+        ready()
+        reopened = call(page, "list_plugins")["activeMix"]
+        assert sorted(reopened) == sorted(config["compile"]["mix"]), reopened
+        assert page.locator("#editor").input_value() == shared
+        print("Copied preset link reopens its setup", len(link), flush=True)
         if url.count("/") > 3:
             page.goto(url.rstrip("/") + "?preset=codeshape")
             ready()

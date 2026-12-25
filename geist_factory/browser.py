@@ -100,7 +100,7 @@ def render(config):
 
     return json.dumps(
         {
-            **{k: meta[k] for k in ("lookups", "sets", "palette")},
+            **{k: meta[k] for k in ("lookups", "skips", "sets", "palette")},
             "glyphs": glyphs("plugin"),
             "model": models["plugin"].model if "plugin" in models else None,
             "contextGlyphs": glyphs("context"),

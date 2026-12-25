@@ -171,9 +171,29 @@
           </div>
           <div class="imprint">
             <output id="status">Compiling</output>
-            <a id="woff2" class="button solid" download="geist-mega.woff2"
-              >Download WOFF2</a
-            >
+            <dl id="telemetry" hidden>
+              <div>
+                <dt>WOFF2</dt>
+                <dd id="bytes"></dd>
+              </div>
+              <div>
+                <dt>Lookups</dt>
+                <dd id="lookups"></dd>
+              </div>
+              <div
+                title="Estimated share of Chromium's shaping work limit that your heaviest line spends. HarfRust allows 4,096 operations per character and drops the lookups past that."
+              >
+                <dt>HarfRust ops budget</dt>
+                <dd id="ops"></dd>
+              </div>
+            </dl>
+            <div class="actions">
+              <button id="copy" disabled>Copy @font-face CSS</button>
+              <button id="share">Copy preset link</button>
+              <a id="woff2" class="button solid" download="geist-mega.woff2"
+                >Download WOFF2</a
+              >
+            </div>
           </div>
         </section>
         <ui-tabs-panel value="studio" keep-mounted>
@@ -255,7 +275,6 @@
               </div>
               <div class="actions">
                 <span id="sets"></span>
-                <button id="copy" disabled>Copy CSS</button>
                 <a id="ttf" class="button" download="geist-mega.ttf"
                   >Download TTF</a
                 >

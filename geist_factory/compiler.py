@@ -384,6 +384,27 @@ ROWS = """.{slug}-rows {{ font-family: "{name}"; line-height: 2.4; }}
 """
 
 
+# Lookup types that match a sequence, walking past the glyphs their flag ignores.
+WALKS = {"GSUB": {4, 5, 6, 8}, "GPOS": {2, 3, 4, 5, 6, 7, 8}}
+
+
+def skips(font, tag):
+    """One digit per lookup for what its matching skips: 1 marks, 2 bases, 3 both.
+
+    HarfRust charges a shaping run for every glyph a match skips. The browser
+    prices each pass with these to estimate the share of Chromium's work limit
+    that a text spends.
+    """
+    table = font[tag].table if tag in font else None
+    digits = []
+    for lookup in table.LookupList.Lookup if table and table.LookupList else ():
+        first = lookup.SubTable[0] if lookup.SubTable else None
+        kind = getattr(first, "ExtensionLookupType", lookup.LookupType)
+        flag = lookup.LookupFlag if kind in WALKS[tag] else 0
+        digits.append(str(bool(flag & 0xFF18) + 2 * bool(flag & 2)))
+    return "".join(digits)
+
+
 def annotated_css(font, name, slug, columns=48, rows=8):
     css = ROOMY.format(slug=slug)
     widths = {font["hmtx"][font.getBestCmap()[ord(x)]][0] for x in "il MW."}
@@ -449,6 +470,7 @@ def build(
         css += annotated_css(font, name, slug)
     (folder / f"{slug}.css").write_text(css)
     lookups = len(font["GSUB"].table.LookupList.Lookup) if "GSUB" in font else 0
+    skipped = {tag: skips(font, tag) for tag in WALKS}
     if c.marks:
         font["GSUB"] = packed(font, "GSUB")
     font.save(folder / f"{slug}.ttf")
@@ -468,6 +490,7 @@ def build(
         },
         glyphs=len(c.order),
         lookups=lookups,
+        skips=skipped,
         woff2=path.stat().st_size if write_woff2 else None,
     )
     (folder / f"{slug}.json").write_text(json.dumps(manifest, indent=2))

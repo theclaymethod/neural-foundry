@@ -11,6 +11,7 @@ import {
   verdicts,
   words,
 } from './trainer.js'
+import { meter } from './telemetry.js'
 import { register } from './tools.js'
 import { hangWall } from './wall.js'
 const [corpora, scope, shippedScope] = await Promise.all(
@@ -69,7 +70,9 @@ let view = 'studio'
 editor.value = showcase
 function write(text, target = view) {
   texts[target] = text
-  if (target === view) editor.value = text
+  if (target !== view) return
+  editor.value = text
+  gauge()
 }
 $('palette').value = theme()
 
@@ -165,7 +168,24 @@ let generation = 0,
   urls = {},
   face,
   settings,
+  load,
+  gauging,
   useLine = false
+const features = () => [
+  new hb.Feature('liga', 0),
+  new hb.Feature('calt', 1),
+  new hb.Feature('ss01', Number(useLine && !!build.sets.ss01)),
+]
+function read() {
+  const share = load(editor.value)
+  $('ops').textContent = percent(share)
+  $('ops').toggleAttribute('data-over', share > 1)
+}
+// Shaping a line with every pass reported is too slow for each keystroke.
+function gauge() {
+  clearTimeout(gauging)
+  if (load) gauging = setTimeout(read, 120)
+}
 const palettes = document.createElement('style')
 document.head.append(palettes)
 function restyle() {
@@ -214,6 +234,8 @@ function restyle() {
     '; font-feature-settings: ' +
     editor.style.fontFeatureSettings +
     '; }'
+  load = meter(hbFont, features(), build.skips)
+  read()
 }
 const announce = (e) => {
   if (e.message !== 'A newer mix replaced this build')
@@ -263,6 +285,7 @@ async function compile(options = {}) {
   const id = ++generation
   clearTimeout(timer)
   $('status').textContent = 'Compiling'
+  $('telemetry').hidden = true
   $('copy').disabled = true
   for (const ext of ['woff2', 'ttf']) $(ext).removeAttribute('href')
   if (options.mix) {
@@ -336,8 +359,12 @@ async function compile(options = {}) {
     $('sets').append(toggle)
   }
   restyle()
-  $('status').textContent =
-    `${(build.woff2 / 1024).toFixed(1)} KiB, ${build.lookups} lookups, built in ${(build.compileMs / 1000).toFixed(1)} s`
+  const count = (n) => n.toLocaleString('en-US')
+  $('bytes').textContent = count(build.woff2) + ' bytes'
+  $('lookups').textContent =
+    `${count(build.lookups)} GSUB, ${count(build.skips.GPOS.length)} GPOS`
+  $('telemetry').hidden = false
+  $('status').textContent = `Built in ${(build.compileMs / 1000).toFixed(1)} s`
   $('copy').disabled = false
   return {
     woff2Bytes: build.woff2,
@@ -348,15 +375,22 @@ async function compile(options = {}) {
     downloadUrls: { ...urls },
   }
 }
-$('copy').onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(settings)
-    $('copy').textContent = 'Copied'
-  } catch {
-    $('copy').textContent = 'Clipboard unavailable'
+function copies(id, text) {
+  const button = $(id),
+    label = button.textContent
+  button.onclick = async () => {
+    button.style.minWidth = button.offsetWidth + 'px'
+    try {
+      await navigator.clipboard.writeText(text())
+      button.textContent = 'Copied'
+    } catch {
+      button.textContent = 'Clipboard unavailable'
+    }
+    setTimeout(() => (button.textContent = label), 1800)
   }
-  setTimeout(() => ($('copy').textContent = 'Copy CSS'), 1800)
 }
+copies('copy', () => settings)
+copies('share', presetLink)
 const onValue = (id, listener) =>
   $(id).addEventListener('valuechange', () => queueMicrotask(listener))
 onValue('base', schedule)
@@ -778,6 +812,7 @@ loadDataset(datasets[0].id)
 editor.addEventListener('input', () => {
   texts[view] = editor.value
   edited[view] = true
+  gauge()
 })
 function testText({ text, palette, ss01 }) {
   if (!text.trim())
@@ -804,11 +839,7 @@ function testText({ text, palette, ss01 }) {
     const buffer = new hb.Buffer()
     buffer.addText(line)
     buffer.guessSegmentProperties()
-    hb.shape(hbFont, buffer, [
-      new hb.Feature('liga', 0),
-      new hb.Feature('calt', 1),
-      new hb.Feature('ss01', Number(useLine && !!build.sets.ss01)),
-    ])
+    hb.shape(hbFont, buffer, features())
     const glyphs = buffer.getGlyphInfos()
     const map = new Map(),
       drawn = new Map()
@@ -939,7 +970,8 @@ register(builtIn, {
   test_text: testText,
 })
 
-// Links such as /?preset=codeshape-neural open a ready-made setup.
+// Links such as /?preset=codeshape-neural open a ready-made setup. The copied
+// link holds your own setup in the same shape, as base64url JSON.
 const presets = {
   mega: {},
   codeshape: {
@@ -964,15 +996,81 @@ const presets = {
     text: 'supercalifragilistic\nEvery word splits into pieces.\nTokenization of 1234567',
   },
 }
+// A copied link also carries these controls, the mix, the text and its size.
+// A trained word list reopens only from a curated dataset, by training again.
+const carried = {
+  base: 'base',
+  style: 'style',
+  words: 'words',
+  rewrites: 'rewrite-lines',
+  corrections: 'typo-lines',
+}
+const defaults = Object.fromEntries(
+  Object.entries(carried).map(([key, id]) => [key, $(id).value]),
+)
+function presetLink() {
+  const state = { mix: mix(), text: texts[view], size: sizes[view] }
+  for (const slot of ['sentence', 'chips'])
+    if ($(slot).checked) state[slot] = true
+  const curated = view === 'train' && curatedFor(groupsNow())
+  if (curated) state.dataset = curated.id
+  for (const [key, id] of Object.entries(carried))
+    if ($(id).value !== defaults[key]) state[key] = $(id).value
+  const link = new URL(location.pathname, location.origin)
+  link.searchParams.set(
+    'preset',
+    new TextEncoder()
+      .encode(JSON.stringify(state))
+      .toBase64({ alphabet: 'base64url', omitPadding: true }),
+  )
+  return link.href
+}
+// A link that does not decode opens the default setup, as an unknown name does.
+function unpacked(link) {
+  try {
+    const state = JSON.parse(
+      new TextDecoder().decode(
+        Uint8Array.fromBase64(link, { alphabet: 'base64url' }),
+      ),
+    )
+    if (!Array.isArray(state.mix)) return null
+    const preset = {
+      mix: builtIn.filter((key) => state.mix.includes(key)),
+      sentence: state.sentence === true,
+      chips: state.chips === true,
+      size: Math.min(96, Math.max(16, Math.round(state.size))) || undefined,
+    }
+    for (const key of ['text', ...Object.keys(carried)])
+      if (typeof state[key] === 'string') preset[key] = state[key]
+    if (datasets.some(({ id }) => id === state.dataset))
+      preset.dataset = state.dataset
+    return preset
+  } catch {
+    return null
+  }
+}
+// A segmented control takes only a choice it shows, so a custom base font,
+// which stays on the machine that loaded it, opens as the default.
+const offered = (id, value) =>
+  typeof value === 'string' &&
+  (!$(id).matches('ui-segmented-control') ||
+    [...$(id).children].some(
+      (item) => !item.hidden && item.getAttribute('value') === value,
+    ))
 async function openPreset() {
   const requested = new URLSearchParams(location.search).get('preset')
-  const preset = Object.hasOwn(presets, requested) ? presets[requested] : null
+  const preset = Object.hasOwn(presets, requested)
+    ? presets[requested]
+    : requested && unpacked(requested)
   if (preset) {
     show(preset.dataset ? 'train' : 'studio')
     if (preset.size) resize(preset.size)
     if (preset.mix)
       for (const key of builtIn) $(key).checked = preset.mix.includes(key)
     $('sentence').checked = !!preset.sentence
+    $('chips').checked = !!preset.chips
+    for (const [key, id] of Object.entries(carried))
+      if (offered(id, preset[key])) $(id).value = preset[key]
     if (preset.dataset) {
       loadDataset(preset.dataset)
       if ((await hardware).backend !== 'unavailable') await trainAndCompile()

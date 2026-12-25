@@ -650,6 +650,12 @@ def verify_full_machine():
             raise AssertionError(base)
         if m["woff2"] > 220 * 1024:
             raise AssertionError((base, m["woff2"]))
+        # Register lookups hide the text, and the browser prices that walk.
+        walked = m["skips"]["GSUB"]
+        if len(walked) != m["lookups"] or "3" not in walked or "2" in walked:
+            raise AssertionError((base, walked))
+        if not set(m["skips"]["GPOS"]) <= {"0", "1"}:
+            raise AssertionError((base, m["skips"]["GPOS"]))
         print("full machine", base, m["woff2"], "bytes", m["lookups"], "lookups")
 
 
