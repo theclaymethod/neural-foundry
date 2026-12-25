@@ -1,11 +1,11 @@
 """Build a single static TrueType with a shared glyph and lookup namespace."""
 
 import json, re, unicodedata
+from io import BytesIO
 import fontTools.merge.layout  # noqa: F401 - registers layout index remapping methods
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.cu2quPen import Cu2QuPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
-from io import BytesIO
 from pathlib import Path
 from dataclasses import dataclass, field
 from typing import Callable
@@ -60,6 +60,15 @@ def locate(base):
     )
 
 
+_BASE_CACHE = {}
+
+
+def _base_key(path):
+    p = Path(path).resolve()
+    st = p.stat()
+    return (str(p), st.st_mtime_ns, st.st_size)
+
+
 def heavy_glyphs(base):
     """Outlines at weight 700, if the base is a variable font that reaches it."""
     font = TTFont(locate(base))
@@ -69,16 +78,7 @@ def heavy_glyphs(base):
     return None
 
 
-_BASE_CACHE: dict[tuple[str, int, int], bytes] = {}
-
-
-def load(base):
-    path = Path(locate(base))
-    stat = path.stat()
-    key = (str(path.resolve()), stat.st_mtime_ns, stat.st_size)
-    raw = _BASE_CACHE.get(key)
-    if raw is not None:
-        return TTFont(BytesIO(raw), recalcTimestamp=False)
+def _build_base_bytes(path):
     font = TTFont(path, recalcTimestamp=False)
     missing = set(range(32, 127)) - font.getBestCmap().keys()
     if missing:
@@ -102,9 +102,19 @@ def load(base):
     font.flavor = None
     buf = BytesIO()
     font.save(buf)
-    raw = buf.getvalue()
-    _BASE_CACHE[key] = raw
-    return TTFont(BytesIO(raw), recalcTimestamp=False)
+    return buf.getvalue()
+
+
+def load(base):
+    path = locate(base)
+    key = _base_key(path)
+    data = _BASE_CACHE.get(key)
+    if data is None:
+        data = _build_base_bytes(path)
+        if len(_BASE_CACHE) >= 8:
+            _BASE_CACHE.clear()
+        _BASE_CACHE[key] = data
+    return TTFont(BytesIO(data), recalcTimestamp=False)
 
 
 class Compiler(Painter):

@@ -8,13 +8,17 @@ from fontTools.ttLib import TTFont
 class Shaper:
     def __init__(self, path):
         raw = Path(path).read_bytes()
-        self.font = TTFont(BytesIO(raw))
-        if self.font.flavor is not None:
+        # Pass raw sfnt bytes directly to HarfBuzz when input is already uncompressed.
+        if raw[:4] in (b"\x00\x01\x00\x00", b"OTTO", b"true", b"typ1"):
+            self.font = TTFont(BytesIO(raw), lazy=True)
+            face_bytes = raw
+        else:
+            self.font = TTFont(BytesIO(raw))
             self.font.flavor = None
             stream = BytesIO()
             self.font.save(stream)
-            raw = stream.getvalue()
-        self.hb = hb.Font(hb.Face(raw))
+            face_bytes = stream.getvalue()
+        self.hb = hb.Font(hb.Face(face_bytes))
 
     def layout(self, text, **features):
         b = hb.Buffer()

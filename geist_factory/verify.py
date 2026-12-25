@@ -34,8 +34,8 @@ def parity(model, words=()):
         for _ in range(512)
     }
     with tempfile.TemporaryDirectory() as out:
-        m = build([neural_fsm(model)], out=out)
-        s = Shaper(Path(out) / "geist-mega.woff2")
+        m = build([neural_fsm(model)], out=out, write_woff2=False)
+        s = Shaper(Path(out) / "geist-mega.ttf")
         records = m["plugins"][model["name"]]
         for w in sorted(corpus):
             label = predict(model, w)
@@ -54,7 +54,7 @@ def parity(model, words=()):
 def inspect_mix(keys=ALL, base="sans"):
     with tempfile.TemporaryDirectory() as out:
         m = build([recipe(k) for k in keys], base=base, out=out)
-        return m, Shaper(Path(out) / "geist-mega.woff2")
+        return m, Shaper(Path(out) / "geist-mega.ttf")
 
 
 def verify_neural():
@@ -219,7 +219,7 @@ def inspect_plugins(*keys, base="sans"):
     ]
     with tempfile.TemporaryDirectory() as out:
         m = build(plugins, base=base, out=out)
-        return m, Shaper(Path(out) / "geist-mega.woff2")
+        return m, Shaper(Path(out) / "geist-mega.ttf")
 
 
 def curated(name):
