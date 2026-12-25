@@ -5,10 +5,11 @@ import fontTools.merge.layout  # noqa: F401 - registers layout index remapping m
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.cu2quPen import Cu2QuPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
+from io import BytesIO
 from pathlib import Path
 from dataclasses import dataclass, field
 from typing import Callable
-from fontTools.ttLib import TTFont, newTable
+from fontTools.ttLib import TTFont, newTable, woff2
 from fontTools.ttLib.tables import otTables
 from fontTools.ttLib.tables.DefaultTable import DefaultTable
 from fontTools.ttLib.tables.otBase import OTLOffsetOverflowError, OTTableWriter
@@ -68,8 +69,17 @@ def heavy_glyphs(base):
     return None
 
 
+_BASE_CACHE: dict[tuple[str, int, int], bytes] = {}
+
+
 def load(base):
-    font = TTFont(locate(base), recalcTimestamp=False)
+    path = Path(locate(base))
+    stat = path.stat()
+    key = (str(path.resolve()), stat.st_mtime_ns, stat.st_size)
+    raw = _BASE_CACHE.get(key)
+    if raw is not None:
+        return TTFont(BytesIO(raw), recalcTimestamp=False)
+    font = TTFont(path, recalcTimestamp=False)
     missing = set(range(32, 127)) - font.getBestCmap().keys()
     if missing:
         raise ValueError(
@@ -90,7 +100,11 @@ def load(base):
         font["post"].extraNames = []
         font["post"].mapping = {}
     font.flavor = None
-    return font
+    buf = BytesIO()
+    font.save(buf)
+    raw = buf.getvalue()
+    _BASE_CACHE[key] = raw
+    return TTFont(BytesIO(raw), recalcTimestamp=False)
 
 
 class Compiler(Painter):
@@ -473,11 +487,11 @@ def build(
     skipped = {tag: skips(font, tag) for tag in WALKS}
     if c.marks:
         font["GSUB"] = packed(font, "GSUB")
-    font.save(folder / f"{slug}.ttf")
+    ttf_path = folder / f"{slug}.ttf"
+    font.save(ttf_path)
     if write_woff2:
-        font.flavor = "woff2"
         path = folder / f"{slug}.woff2"
-        font.save(path)
+        woff2.compress(str(ttf_path), str(path))
     manifest = dict(
         name=name,
         slug=slug,

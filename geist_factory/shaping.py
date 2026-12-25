@@ -1,15 +1,20 @@
+from io import BytesIO
+from pathlib import Path
+
 import uharfbuzz as hb
 from fontTools.ttLib import TTFont
-from io import BytesIO
 
 
 class Shaper:
     def __init__(self, path):
-        self.font = TTFont(path)
-        self.font.flavor = None
-        stream = BytesIO()
-        self.font.save(stream)
-        self.hb = hb.Font(hb.Face(stream.getvalue()))
+        raw = Path(path).read_bytes()
+        self.font = TTFont(BytesIO(raw))
+        if self.font.flavor is not None:
+            self.font.flavor = None
+            stream = BytesIO()
+            self.font.save(stream)
+            raw = stream.getvalue()
+        self.hb = hb.Font(hb.Face(raw))
 
     def layout(self, text, **features):
         b = hb.Buffer()
