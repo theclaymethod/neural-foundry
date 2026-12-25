@@ -1,7 +1,8 @@
-import uharfbuzz as hb
-from fontTools.ttLib import TTFont
 from io import BytesIO
 from pathlib import Path
+
+import uharfbuzz as hb
+from fontTools.ttLib import TTFont
 
 
 class Shaper:

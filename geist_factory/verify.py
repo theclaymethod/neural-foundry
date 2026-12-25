@@ -635,28 +635,32 @@ def verify_annotation_layout():
         raise AssertionError("Registers must not appear without calt")
 
 
+def _verify_full_machine_base(base):
+    m, s = inspect_plugins(
+        "scope", "corporate", *LAB, "hex", "sparkline", base=base
+    )
+    text = "It was never reliable, so circle back. 26mi= #0a0 [2,5,8] [x] [=]"
+    if read_classes(s, m["plugins"]["scope"], text)[3] != "negated":
+        raise AssertionError(base)
+    if printed(s, m["plugins"]["calculator"], text) != ["41.8km"]:
+        raise AssertionError(base)
+    if printed(s, m["plugins"]["tasks"], text) != ["1/1"]:
+        raise AssertionError(base)
+    if m["woff2"] > 220 * 1024:
+        raise AssertionError((base, m["woff2"]))
+    # Register lookups hide the text, and the browser prices that walk.
+    walked = m["skips"]["GSUB"]
+    if len(walked) != m["lookups"] or "3" not in walked or "2" in walked:
+        raise AssertionError((base, walked))
+    if not set(m["skips"]["GPOS"]) <= {"0", "1"}:
+        raise AssertionError((base, m["skips"]["GPOS"]))
+    print("full machine", base, m["woff2"], "bytes", m["lookups"], "lookups")
+
+
 def verify_full_machine():
     """Two 32 head networks and every program share one font."""
     for base in ("sans", "mono", ASSETS / "JetBrainsMono.ttf"):
-        m, s = inspect_plugins(
-            "scope", "corporate", *LAB, "hex", "sparkline", base=base
-        )
-        text = "It was never reliable, so circle back. 26mi= #0a0 [2,5,8] [x] [=]"
-        if read_classes(s, m["plugins"]["scope"], text)[3] != "negated":
-            raise AssertionError(base)
-        if printed(s, m["plugins"]["calculator"], text) != ["41.8km"]:
-            raise AssertionError(base)
-        if printed(s, m["plugins"]["tasks"], text) != ["1/1"]:
-            raise AssertionError(base)
-        if m["woff2"] > 220 * 1024:
-            raise AssertionError((base, m["woff2"]))
-        # Register lookups hide the text, and the browser prices that walk.
-        walked = m["skips"]["GSUB"]
-        if len(walked) != m["lookups"] or "3" not in walked or "2" in walked:
-            raise AssertionError((base, walked))
-        if not set(m["skips"]["GPOS"]) <= {"0", "1"}:
-            raise AssertionError((base, m["skips"]["GPOS"]))
-        print("full machine", base, m["woff2"], "bytes", m["lookups"], "lookups")
+        _verify_full_machine_base(base)
 
 
 def verify_largest_network():
@@ -695,40 +699,69 @@ def verify_largest_network():
     print("64 heads", m["woff2"], "bytes", m["lookups"], "lookups")
 
 
+def _run_step(spec):
+    import importlib
+    mod = importlib.import_module("geist_factory.verify")
+    if spec.startswith("full_machine:"):
+        base_key = spec.split(":", 1)[1]
+        base = mod.ASSETS / "JetBrainsMono.ttf" if base_key == "jetbrains" else base_key
+        mod._verify_full_machine_base(base)
+        return spec
+    getattr(mod, spec)()
+    return spec
+
+
 def run():
-    for step in [
-        verify_voting_heads,
-        verify_sentence_memory,
-        verify_calculator,
-        verify_task_counter,
-        verify_autocorrect,
-        verify_readouts,
-        verify_tint,
-        verify_tokens,
-        verify_invariants,
-        verify_pet,
-        verify_automaton,
-        verify_maze,
-        verify_showcase,
-        verify_bionic,
-        verify_bionic_anchors,
-        verify_annotation_layout,
-        verify_full_machine,
-        verify_largest_network,
-        verify_training,
-        verify_webgpu_exports,
-        verify_codeshape,
-        verify_custom_font,
-        verify_palettes,
-        verify_styles,
-        verify_neural,
-        verify_mixer,
-        verify_boundaries,
-        verify_hex,
-        verify_budgets,
-    ]:
-        step()
-        print(step.__name__, "passed")
+    import concurrent.futures
+    import os
+    import time
+
+    # Longest checks first so the parallel pool never idles on a straggler tail.
+    steps = [
+        "full_machine:sans",
+        "full_machine:mono",
+        "full_machine:jetbrains",
+        "verify_annotation_layout",
+        "verify_showcase",
+        "verify_largest_network",
+        "verify_budgets",
+        "verify_sentence_memory",
+        "verify_bionic",
+        "verify_hex",
+        "verify_voting_heads",
+        "verify_maze",
+        "verify_calculator",
+        "verify_codeshape",
+        "verify_automaton",
+        "verify_webgpu_exports",
+        "verify_bionic_anchors",
+        "verify_task_counter",
+        "verify_autocorrect",
+        "verify_readouts",
+        "verify_tint",
+        "verify_tokens",
+        "verify_invariants",
+        "verify_pet",
+        "verify_training",
+        "verify_custom_font",
+        "verify_palettes",
+        "verify_styles",
+        "verify_neural",
+        "verify_mixer",
+        "verify_boundaries",
+    ]
+    workers = 1 if os.environ.get("GEIST_VERIFY_SERIAL") == "1" else max(1, min(8, os.cpu_count() or 1))
+    t0 = time.perf_counter()
+    if workers == 1:
+        for name in steps:
+            _run_step(name)
+            print(name, "passed")
+    else:
+        with concurrent.futures.ProcessPoolExecutor(max_workers=workers) as pool:
+            futures = [pool.submit(_run_step, name) for name in steps]
+            for fut in concurrent.futures.as_completed(futures):
+                print(fut.result(), "passed", flush=True)
+    print(f"All {len(steps)} verify tasks passed in {time.perf_counter() - t0:.2f}s (workers={workers})")
 
 
 def verify_webgpu_exports():

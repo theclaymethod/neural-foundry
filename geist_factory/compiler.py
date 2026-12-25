@@ -9,7 +9,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from pathlib import Path
 from dataclasses import dataclass, field
 from typing import Callable
-from fontTools.ttLib import TTFont, newTable
+from fontTools.ttLib import TTFont, newTable, woff2
 from fontTools.ttLib.tables import otTables
 from fontTools.ttLib.tables.DefaultTable import DefaultTable
 from fontTools.ttLib.tables.otBase import OTLOffsetOverflowError, OTTableWriter
@@ -497,11 +497,11 @@ def build(
     skipped = {tag: skips(font, tag) for tag in WALKS}
     if c.marks:
         font["GSUB"] = packed(font, "GSUB")
-    font.save(folder / f"{slug}.ttf")
+    ttf_path = folder / f"{slug}.ttf"
+    font.save(ttf_path)
     if write_woff2:
-        font.flavor = "woff2"
         path = folder / f"{slug}.woff2"
-        font.save(path)
+        woff2.compress(str(ttf_path), str(path))
     manifest = dict(
         name=name,
         slug=slug,
