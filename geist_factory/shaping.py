@@ -1,15 +1,23 @@
 import uharfbuzz as hb
 from fontTools.ttLib import TTFont
 from io import BytesIO
+from pathlib import Path
 
 
 class Shaper:
     def __init__(self, path):
-        self.font = TTFont(path)
-        self.font.flavor = None
-        stream = BytesIO()
-        self.font.save(stream)
-        self.hb = hb.Font(hb.Face(stream.getvalue()))
+        raw = Path(path).read_bytes()
+        # Pass raw sfnt bytes directly to HarfBuzz when input is already uncompressed.
+        if raw[:4] in (b"\x00\x01\x00\x00", b"OTTO", b"true", b"typ1"):
+            self.font = TTFont(BytesIO(raw), lazy=True)
+            face_bytes = raw
+        else:
+            self.font = TTFont(BytesIO(raw))
+            self.font.flavor = None
+            stream = BytesIO()
+            self.font.save(stream)
+            face_bytes = stream.getvalue()
+        self.hb = hb.Font(hb.Face(face_bytes))
 
     def layout(self, text, **features):
         b = hb.Buffer()
