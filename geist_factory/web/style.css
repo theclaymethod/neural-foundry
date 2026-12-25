@@ -27,6 +27,7 @@
   --string: #168141;
   --comment: #676871;
   --entity: #00787e;
+  --mark: #ffd84d;
   --measure: 1320px;
   --gutter: max(clamp(22px, 5vw, 64px), (100vw - var(--measure)) / 2);
   --control: 34px;
@@ -52,6 +53,7 @@
   --string: #83df9e;
   --comment: #b5b7bf;
   --entity: #61d5d1;
+  --mark: #8a6d00;
   --mega-palette: --geist-mega-dark;
 }
 * {
@@ -67,17 +69,16 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font: 14px/1.45 Sans, sans-serif;
+  font:
+    14px/1.45 Sans,
+    sans-serif;
   font-variant-numeric: tabular-nums;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
 }
 h1,
 h2,
-h3,
 p,
-dl,
-dd,
 pre {
   margin: 0;
 }
@@ -95,10 +96,6 @@ h2 {
   line-height: 1.3;
   font-weight: 600;
   letter-spacing: -0.015em;
-}
-h3 {
-  font-size: 14px;
-  font-weight: 500;
 }
 a {
   color: inherit;
@@ -130,14 +127,6 @@ code,
 pre {
   font-family: Mono, monospace;
 }
-.offscreen {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
 .masthead {
   display: flex;
   align-items: center;
@@ -147,8 +136,23 @@ pre {
   border-bottom: 1px solid var(--ink);
 }
 .guide {
-  margin-left: auto;
+  margin-right: auto;
   white-space: nowrap;
+}
+#offline {
+  margin-left: auto;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--secondary);
+}
+#theme button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  background: linear-gradient(90deg, var(--ink) 50%, transparent 50%);
+  cursor: pointer;
 }
 
 .segments {
@@ -187,44 +191,6 @@ pre {
   flex: 1;
 }
 
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 22px;
-  padding: 0 9px;
-  border: 1px solid var(--edge);
-  border-radius: 11px;
-  font-size: 12px;
-  line-height: 1;
-  white-space: nowrap;
-}
-.badge::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--tertiary);
-}
-.badge[data-ready] {
-  border-color: currentColor;
-  color: var(--ready);
-  font-weight: 500;
-}
-.badge[data-ready]::before {
-  background: currentColor;
-}
-.tag {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 7px;
-  border: 1px solid var(--edge);
-  border-radius: 10px;
-  font: 12px/1 Mono, monospace;
-  color: var(--secondary);
-}
-
 @media (hover: hover) {
   a:hover,
   .link:hover {
@@ -247,13 +213,10 @@ pre {
     margin: 0;
     font-size: 19px;
   }
-  .masthead .segments ui-segmented-control-item {
-    padding: 0 8px;
-  }
 }
 
 .essay {
-  padding: 96px var(--gutter) 120px;
+  padding: 88px var(--gutter) 120px;
 }
 .essay h1 {
   font-size: clamp(40px, 6.4vw, 92px);
@@ -261,69 +224,33 @@ pre {
   font-weight: 500;
   letter-spacing: -0.045em;
 }
-.essay .result {
-  margin: 28px 0 88px;
+.essay .columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 0 clamp(40px, 6vw, 88px);
+  margin: 56px 0 72px;
+}
+.essay section {
+  padding: 28px 0 40px;
+  border-top: 1px solid var(--ink);
+}
+.essay p {
+  max-width: 48ch;
+  margin-top: 6px;
   font-size: 16px;
   color: var(--secondary);
 }
-.essay .columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: clamp(48px, 6vw, 88px);
-}
-.essay section {
-  padding-top: 20px;
-  border-top: 1px solid var(--ink);
-}
-.essay table {
-  width: 100%;
-  margin: 16px 0 20px;
-  border-collapse: collapse;
-}
-.essay th,
-.essay td {
-  padding: 16px 0;
-  border-bottom: 1px solid var(--rule);
-  text-align: left;
-  font-weight: 400;
-}
-.essay th {
-  font-size: 13px;
-  color: var(--tertiary);
-}
-.essay td.live {
-  font-size: 26px;
-  line-height: 1.2;
-}
-.essay th:last-child,
-.essay td:last-child {
-  text-align: right;
+.essay .live {
+  margin-bottom: 20px;
+  font-size: clamp(30px, 4vw, 52px);
+  line-height: 2.1;
+  white-space: nowrap;
+  color: var(--ink);
 }
 .essay pre {
-  margin: 20px 0 56px;
+  margin-top: 16px;
   font-size: 13px;
   line-height: 1.65;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-.essay pre b {
-  font-weight: 600;
-  color: var(--accent);
-}
-.essay p {
-  max-width: 62ch;
-  margin-top: 8px;
-  color: var(--secondary);
-}
-@media (max-width: 760px) {
-  .essay {
-    padding-block: 48px 72px;
-  }
-  .essay .columns {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 40px;
-  }
-  .essay td.live {
-    font-size: 19px;
-  }
 }

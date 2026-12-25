@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Neural Foundry showcase</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f5f3ed;
+        --ink: #171614;
+        --secondary: #55524a;
+        --rule: #d9d5ca;
+        --edge: #b9b4a6;
+        --accent: #2450e0;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+      }
+    </style>
+    <link rel="stylesheet" href="./wall.css" />
+  </head>
+  <body>
+    <main class="wall">
+      <header class="opening">
+        <h2>Every drawing here is typed text</h2>
+        <p>One font file does all of it, with no script. Click any line and change it.</p>
+      </header>
+
+      <section class="exhibit" data-mix="automaton" data-takes="30 110 150 90">
+        <textarea class="type grid" aria-label="Cellular automaton" spellcheck="false" autocapitalize="off" autocomplete="off">
+rule90: 00000000000000000000000000000000100000000000000000000000000000000</textarea
+        >
+        <div class="placard">
+          <h3>Cellular automaton</h3>
+          <p>Type any rule from 0 to 255, or flip a digit.</p>
+          <input class="power" type="checkbox" role="switch" aria-label="Font program" checked />
+        </div>
+      </section>
+
+      <section class="exhibit wide" data-mix="maze" data-play="maze: wwwwsssswdddsddwwddwwddddssaassdd">
+        <textarea class="type board" aria-label="Maze game" spellcheck="false" autocapitalize="off" autocomplete="off">
+maze: wwwwsssswdddsdd</textarea
+        >
+        <div class="placard">
+          <h3>Maze game</h3>
+          <p>Type w, a, s or d at the end. Take the key and both gems, dodge the ghost and reach the green square.</p>
+          <input class="power" type="checkbox" role="switch" aria-label="Font program" checked />
+        </div>
+      </section>
+
+      <section class="exhibit narrow" data-mix="pet">
+        <textarea class="type pet" aria-label="Pixel pet" spellcheck="false" autocapitalize="off" autocomplete="off">
+pet: feed play nap feed</textarea
+        >
+        <div class="placard">
+          <h3>Pixel pet</h3>
+          <p>Type feed, play or nap.</p>
+          <input class="power" type="checkbox" role="switch" aria-label="Font program" checked />
+        </div>
+      </section>
+
+      <section class="exhibit narrow" data-mix="invariants">
+        <textarea class="type" rows="2" aria-label="Invariant checker" spellcheck="false" autocapitalize="off" autocomplete="off">
+inv n<3 | n=0 -> inc -> inc ?
+inv n<3 | n=1 -> inc -> inc ?</textarea
+        >
+        <div class="placard">
+          <h3>Model checker</h3>
+          <p>Add inc, dec or reset before the question mark. The step that breaks the rule turns red.</p>
+          <input class="power" type="checkbox" role="switch" aria-label="Font program" checked />
+        </div>
+      </section>
+
+      <section class="exhibit" data-mix="" data-models="scope">
+        <textarea class="type loud" rows="3" aria-label="Sentence network" spellcheck="false" autocapitalize="off" autocomplete="off">
+The demo was fast. The launch was not for our team fast.
+The update is not simple but it is honest.
+This page is hardly in any way useful.</textarea
+        >
+        <div class="placard">
+          <h3>Sentence memory</h3>
+          <p>A neural network carries “not” across words and forgets it at the full stop.</p>
+          <input class="power" type="checkbox" role="switch" aria-label="Font program" checked />
+        </div>
+      </section>
+
+      <section class="exhibit half" data-mix="calculator">
+        <textarea class="type" rows="2" aria-label="Calculator" spellcheck="false" autocapitalize="off" autocomplete="off">
+A year is 365*24= hours long.
+Run 26mi= at 20C= with 7kg=</textarea
+        >
+        <div class="placard">
+          <h3>Calculator</h3>
+          <p>Multiply, add, subtract or convert units.</p>
+          <input class="power" type="checkbox" role="switch" aria-label="Font program" checked />
+        </div>
+      </section>
+
+      <section class="exhibit half" data-mix="tasks">
+        <textarea class="type" rows="2" aria-label="Task counter" spellcheck="false" autocapitalize="off" autocomplete="off">
+[x] train [x] compile
+[x] verify [ ] ship [=]</textarea
+        >
+        <div class="placard">
+          <h3>Task counter</h3>
+          <p>Type an x in the last empty box.</p>
+          <input class="power" type="checkbox" role="switch" aria-label="Font program" checked />
+        </div>
+      </section>
+
+      <section class="exhibit half" data-mix="autocorrect rewrites">
+        <textarea class="type" rows="2" aria-label="Autocorrect and rewrites" spellcheck="false" autocapitalize="off" autocomplete="off">
+We recieve teh notes tommorow.
+Please circle back and find synergy.</textarea
+        >
+        <div class="placard">
+          <h3>Autocorrect and rewrites</h3>
+          <p>Copying still gives you the text you typed.</p>
+          <input class="power" type="checkbox" role="switch" aria-label="Font program" checked />
+        </div>
+      </section>
+
+      <section class="exhibit half jargon" data-mix="" data-models="jargon">
+        <textarea class="type" rows="2" aria-label="Word network" spellcheck="false" autocapitalize="off" autocomplete="off">
+We walked to the bakery for bread and
+hyperscaled a stakeholderization.</textarea
+        >
+        <div class="placard">
+          <h3>Jargon network</h3>
+          <p>It marks words it has never seen.</p>
+          <input class="power" type="checkbox" role="switch" aria-label="Font program" checked />
+        </div>
+      </section>
+
+      <section class="exhibit half" data-mix="sparkline meter hex rgb tint">
+        <textarea class="type" rows="2" aria-label="Charts, meters and colors" spellcheck="false" autocapitalize="off" autocomplete="off">
+Visits [2,5,8,4,9] and battery 72%
+Paint it #ff4f00= with red roses.</textarea
+        >
+        <div class="placard">
+          <h3>Charts and colors</h3>
+          <p>Edit any number or color.</p>
+          <input class="power" type="checkbox" role="switch" aria-label="Font program" checked />
+        </div>
+      </section>
+
+      <section class="exhibit half" data-mix="spoilers shortcuts">
+        <textarea class="type" rows="2" aria-label="Spoilers and shortcuts" spellcheck="false" autocapitalize="off" autocomplete="off">
+Press [Cmd]+[Shift]+[K] to search.
+The killer is ||the narrator||.</textarea
+        >
+        <div class="placard">
+          <h3>Keycaps and spoilers</h3>
+          <p>Delete a bar to lift the cover.</p>
+          <input class="power" type="checkbox" role="switch" aria-label="Font program" checked />
+        </div>
+      </section>
+
+      <section class="exhibit reading" data-mix="bionic tokens codeshape">
+        <textarea class="type loud" rows="3" aria-label="Reading modes" spellcheck="false" autocapitalize="off" autocomplete="off">
+Bold openings give the eye a place to land.
+However, if API usage reaches 95%, ping @alex
+about the internationalization budget.</textarea
+        >
+        <div class="placard">
+          <h3>Reading modes</h3>
+          <fieldset class="modes">
+            <legend>Reading mode</legend>
+            <label><input type="radio" name="mode" value="bionic" checked />Bold openings</label>
+            <label><input type="radio" name="mode" value="tokens" />Token blocks</label>
+            <label><input type="radio" name="mode" value="codeshape" />Code shapes</label>
+            <label><input type="radio" name="mode" value="plain" />Plain</label>
+          </fieldset>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

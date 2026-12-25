@@ -5,6 +5,7 @@ STYLES = {
     "highlight": ("ffe767", "825c17"),
     "ghost": ("96989c", "86878a"),
     "strike": ("ec493e", "fa7371"),
+    "wavy": ("ed3825", "ff7064"),
 }
 
 

@@ -11,11 +11,36 @@ class Shaper:
         self.font.save(stream)
         self.hb = hb.Font(hb.Face(stream.getvalue()))
 
-    def shape(self, text, **features):
+    def layout(self, text, **features):
         b = hb.Buffer()
         b.add_str(text)
         b.guess_segment_properties()
         hb.shape(self.hb, b, {"liga": False, "calt": True, **features})
-        if [g.cluster for g in b.glyph_infos] != list(range(len(text))):
+        return [
+            (self.font.getGlyphName(g.codepoint), g.cluster, p)
+            for g, p in zip(b.glyph_infos, b.glyph_positions)
+        ]
+
+    def shape(self, text, **features):
+        """Return one glyph per character, without the annotations between them."""
+        placed = (
+            [
+                (name, cluster)
+                for i, (name, cluster, position) in enumerate(run)
+                if not i or position.x_advance or cluster != run[i - 1][1]
+            ]
+            if (run := self.layout(text, **features))
+            else []
+        )
+        if [cluster for _, cluster in placed] != list(range(len(text))):
             raise AssertionError(f"Cursor mismatch on {text!r}")
-        return [self.font.getGlyphName(g.codepoint) for g in b.glyph_infos]
+        return [name for name, _ in placed]
+
+    def annotations(self, text, **features):
+        """Return the zero-advance glyphs drawn for each character position."""
+        run = self.layout(text, **features)
+        return [
+            (name, cluster, position.x_offset, position.y_offset)
+            for i, (name, cluster, position) in enumerate(run)
+            if i and not position.x_advance and cluster == run[i - 1][1]
+        ]

@@ -1,17 +1,31 @@
 import argparse, json, re
 from pathlib import Path
 from .compiler import build
-from .recipes import ALL, DEFAULT_WORDS, recipe
+from .recipes import ALL, DEFAULT_REWRITES, DEFAULT_TYPOS, DEFAULT_WORDS, LAB, recipe
 from .primitives.word_rules import STYLES
 from .primitives.neural_fsm import tokens, train, predict
 from .verify import parity, run
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Geist Foundry")
+    parser = argparse.ArgumentParser(description="Neural Foundry")
     cmd = parser.add_subparsers(dest="command", required=True)
     b = cmd.add_parser("build")
-    b.add_argument("--mix", nargs="+", default=ALL)
+    b.add_argument(
+        "--mix",
+        nargs="+",
+        default=ALL,
+        help=f"{', '.join([*ALL, *LAB])} or neural:model.json",
+    )
+    b.add_argument(
+        "--rewrites",
+        nargs="+",
+        default=DEFAULT_REWRITES,
+        metavar="'WORD = SUGGESTION !!'",
+    )
+    b.add_argument(
+        "--corrections", nargs="+", default=DEFAULT_TYPOS, metavar="'TYPO = WORD'"
+    )
     b.add_argument("--words", nargs="+", default=DEFAULT_WORDS)
     b.add_argument("--case", choices=["fold", "exact", "title"], default="fold")
     b.add_argument("--style", choices=STYLES, default="redline")
@@ -37,7 +51,10 @@ def main():
     try:
         if a.command == "build":
             m = build(
-                [recipe(k, a.words, a.style, a.case) for k in a.mix],
+                [
+                    recipe(k, a.words, a.style, a.case, a.rewrites, a.corrections)
+                    for k in a.mix
+                ],
                 a.base,
                 a.name,
                 a.out,

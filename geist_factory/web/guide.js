@@ -34,15 +34,29 @@ const samples = {
     'Inspect the queryparser and return false.\nExport the fieldname with a listbuilder.',
   prose:
     'If API usage is 95%, review the queryparser.\nHowever, the estimate is "tentative" (roughly $40).',
+  vm: 'The demo was fast. The launch was not for our team fast.\nPlease circle back and leverage teh plan. 12*14= and 26mi=\n[x] train [ ] ship [=]\ninv count<3 | count=0 -> inc -> inc ?',
   utility:
     'If API usage is 95%, ask @alex.\nTry #FF4F00 or use [Cmd]+[K].\nThis week [2,5,8,4,9] went up.\nSkip synergy and synergization. ||Draft||',
 }
-export const recipes = ['voice', 'syntax', 'prose', 'utility']
+export const recipes = ['voice', 'syntax', 'prose', 'utility', 'vm']
 export function template(recipe) {
+  if (recipe === 'vm')
+    return {
+      tool: 'geist_factory_train_context',
+      train: { name: 'my-scope', heads: 32, depth: 'standard' },
+      compile: {
+        contextName: 'my-scope',
+        mix: ['calculator', 'tasks', 'rewrites', 'autocorrect', 'invariants'],
+        rewrites: ['leverage = use !!', 'circle back = reply !'],
+        corrections: ['teh = the', 'definately = definitely'],
+        baseFont: 'sans',
+      },
+      test: { text: samples.vm, palette: 'light', ss01: false },
+    }
   const train = {
     name: 'my-' + recipe,
-    states: 64,
-    epochs: 120,
+    heads: 64,
+    depth: 'standard',
     ...(recipe === 'voice' || recipe === 'utility'
       ? { ...voice, style: 'highlight' }
       : { classes: recipe === 'syntax' ? syntax : prose }),
@@ -66,7 +80,7 @@ export function template(recipe) {
 export function guide({ recipe = 'all' } = {}) {
   return {
     guide:
-      'Pick voice, syntax, prose or utility. For each template call geist_factory_train_webgpu with train, geist_factory_compile_megafont with compile, then geist_factory_test_text with test. Await each call in the same tab. To save tokens add compact:true to train and reuse pluginName. Download before the next build. Check backend, unseenAccuracy, verified and cursorPreserved. Earlier plugins can own words. Verification measures shaping, not accuracy.',
+      'Pick voice, syntax, prose, utility or vm. For each template call geist_factory_train_webgpu with train (the vm template names geist_factory_train_context instead), geist_factory_compile_megafont with compile, then geist_factory_test_text with test. Await each call in the same tab. depth sets the training time: fast about 2 s, standard about 12 s, deep about 35 s on Apple Metal. To save tokens add compact:true to train and reuse pluginName. Download before the next build. Check backend, unseenAccuracy, verified and cursorPreserved. Earlier plugins can own words. Verification measures shaping, not accuracy. Sentence memory holds within one unwrapped line and resets at . , ; : ! and ?. test_text lists every floating mark under annotations.',
     data: 'Use space-separated ASCII words, no punctuation or digits. Choose 24 to 40 unique words per class. Balance counts, vary stems and endings, reserve the final fifth for new examples. Remove overlaps after lowercasing. Binary positives get styled. Syntax requires plain plus one or more of keyword, constant, string, comment, entity. CodeShape handles digits and quotes. Customize text, preserve field names. A custom base must be selected in the file picker first.',
     templates: Object.fromEntries(
       (recipe === 'all' ? recipes : [recipe]).map((k) => [k, template(k)]),

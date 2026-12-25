@@ -40,8 +40,8 @@ Mark stiff abstractions and keep concrete everyday language plain. Generate posi
 {
   "train": {
     "name": "my-voice",
-    "states": 64,
-    "epochs": 120,
+    "heads": 64,
+    "depth": "standard",
     "positiveText": "synergy alignment enablement operationalize scalable seamless actionable optimize ideation strategically incentivize disruptive deployment activation empowerment impactful modernization leverage holistic integration collaboratively transform visibility accelerate hyperalignment synergization deployability ideationally streamlinification ecosystemization",
     "negativeText": "we fix try bring in tomorrow is ask menu home tea talk visit book send notes walk bake coffee today friends water share open beach snow lamp grass desk milk",
     "style": "highlight",
@@ -68,8 +68,8 @@ Choose one language or DSL. Use ordinary identifiers for plain, control words an
 {
   "train": {
     "name": "my-syntax",
-    "states": 64,
-    "epochs": 120,
+    "heads": 64,
+    "depth": "standard",
     "classes": {
       "plain": "the we you that is a it by and at in to of with from or this on as our for did they was",
       "keyword": "return import export assert await repeat yield default select insert format print convert inspect update delete create raise match defer redirect collect extract reject",
@@ -101,8 +101,8 @@ Give CodeShape the punctuation, numbers, logic words, handles and quotes. Use le
 {
   "train": {
     "name": "my-prose",
-    "states": 64,
-    "epochs": 120,
+    "heads": 64,
+    "depth": "standard",
     "classes": {
       "plain": "we you the plan cost ready team go test look see show stop start on in at and of our build check send take",
       "keyword": "confirm review decide approve reject inspect compare assess measure evaluate consider investigate verify validate demonstrate propose prioritize clarify recommend implement examine resolve revise reconsider",
@@ -134,8 +134,8 @@ Generate a voice model, then combine it with six explicit plugins. Reserve an ex
 {
   "train": {
     "name": "my-utility",
-    "states": 64,
-    "epochs": 120,
+    "heads": 64,
+    "depth": "standard",
     "positiveText": "synergy alignment enablement operationalize scalable seamless actionable optimize ideation strategically incentivize disruptive deployment activation empowerment impactful modernization leverage holistic integration collaboratively transform visibility accelerate hyperalignment synergization deployability ideationally streamlinification ecosystemization",
     "negativeText": "we fix try bring in tomorrow is ask menu home tea talk visit book send notes walk bake coffee today friends water share open beach snow lamp grass desk milk",
     "style": "highlight",
@@ -164,6 +164,6 @@ Generate a voice model, then combine it with six explicit plugins. Reserve an ex
 ## Read results and recover
 
 - If training rejects a duplicate, replace the named word in one class, check counts and retry. Use identifiers of 1 to 48 letters, digits, hyphens or underscores, distinct from built-in plugin keys. Keep `train.name` and `compile.pluginName` identical.
-- Check `backend`, `initialLoss`, `finalLoss`, `correct` and `validationCount`. A lower loss describes the continuous model. Held-out accuracy uses the final quantized model. Its finite states can merge words with different intended labels.
+- Check `backend`, `initialLoss`, `finalLoss`, `correct` and `validationCount`. A lower loss describes the continuous model. Held-out accuracy uses the final quantized model. Rounding the votes can change a close call.
 - Check `verified` and `cursorPreserved` for shaping, and compare the intended and predicted labels separately. A verified font can still make prediction errors. If a word says earlier plugin, test with the neural model alone. For exact names, prefer redline rules.
 - Save downloads before building the next recipe. Preserve model JSON for future sessions. Within this tab, referencing pluginName saves tokens and avoids transmitting transition matrices to the host.

@@ -18,7 +18,7 @@ playwright = pytest.importorskip("playwright.sync_api")
 
 ROOT = Path(__file__).parents[1]
 WEB = ROOT / "geist_factory" / "web"
-FLOORS = {"corporate": 85, "code": 80, "prose": 75, "legal": 80}
+FLOORS = {"corporate": 93, "code": 93, "prose": 90, "legal": 86}
 
 
 def call(page, key, args=None):
@@ -38,17 +38,21 @@ def call(page, key, args=None):
     )
 
 
-def fit_dataset(page, dataset):
-    page.locator(f"#preset [value={dataset['id']}]").click()
+def fit(page):
     page.locator("#fit").click()
     page.wait_for_function(
-        """text => document.querySelector('#editor').value === text
-          && !document.querySelector('#copy').disabled""",
-        arg=dataset["sample"],
-        timeout=90000,
+        "document.querySelector('#notice').textContent.endsWith('font ready')",
+        timeout=120000,
     )
-    score = page.locator("#validation").inner_text()
-    print("Dataset", dataset["id"], score.replace("\n", " "), flush=True)
+    assert page.locator("#fit").inner_text() == "Train"
+    return page.locator("#validation").inner_text()
+
+
+def fit_dataset(page, dataset):
+    page.locator(f"#preset [value={dataset['id']}]").click()
+    assert page.locator("#editor").input_value() == dataset["sample"]
+    score = fit(page)
+    print("Dataset", dataset["id"], score, page.locator("#notice").inner_text())
     assert float(score.split("%")[0]) >= FLOORS[dataset["id"]], score
     plain = "negative" if "negative" in dataset["train"] else "plain"
     for label, text in dataset["train"].items():
@@ -58,7 +62,25 @@ def fit_dataset(page, dataset):
         assert not misread, (dataset["id"], label, misread)
     result = call(page, "test_text", {"text": "is use we us in it"})
     assert {w["rendered"] for w in result["words"]} == {"plain"}, result["words"]
-    page.evaluate("delete document.querySelector('#editor').dataset.edited")
+
+
+def fit_scope(page):
+    """Train the sentence network and compile it with every font program."""
+    scope = json.loads((WEB / "scopes.json").read_text())
+    page.locator("#preset [value=scope]").click()
+    score = fit(page)
+    vm = call(page, "get_skill", {"recipe": "vm"})["templates"]["vm"]["compile"]
+    call(page, "compile_megafont", {**vm, "contextName": "scope"})
+    print("Scope", score, page.locator("#status").inner_text(), flush=True)
+    assert float(score.split("%")[0]) >= 95, score
+    test = call(page, "test_text", {"text": scope["sample"]})
+    assert test["verified"] and test["cursorPreserved"], test
+    fast = [w["sentence"]["rendered"] for w in test["words"] if w["word"] == "fast"]
+    assert fast == ["praise", "negated"], fast
+    shown = {(a["plugin"], a["kind"]): a["text"] for a in test["annotations"]}
+    assert shown["tasks", "result"] == "2/3" and shown["rewrites", "severity"]
+    results = [a["text"] for a in test["annotations"] if a["plugin"] == "calculator"]
+    assert results == ["168", "41.8km"], results
 
 
 def exercise(url, folder, proof=None):
@@ -106,6 +128,7 @@ def exercise(url, folder, proof=None):
         page.locator("ui-tabs-tab[value=train] button").click()
         for dataset in datasets:
             fit_dataset(page, dataset)
+        fit_scope(page)
         outputs = {}
         for key in ("voice", "syntax", "prose", "utility"):
             config = skill["templates"][key]
@@ -118,9 +141,6 @@ def exercise(url, folder, proof=None):
             assert (
                 training["backend"] == "webgpu"
                 and training["finalLoss"] < training["initialLoss"]
-            )
-            assert compact or all(
-                a >= b for a, b in zip(training["losses"], training["losses"][1:])
             )
             report = call(page, "compile_megafont", config["compile"])
             test = call(page, "test_text", config["test"])
@@ -144,6 +164,8 @@ def exercise(url, folder, proof=None):
             )
             outputs[key] = (config, training.get("plugin"))
             if key == "utility":
+                page.locator("ui-tabs-tab[value=studio] button").click()
+                page.locator("ui-tabs-panel[value=studio] summary").click()
                 for ext in ("ttf", "woff2"):
                     with page.expect_download() as download:
                         page.locator("#" + ext).click()

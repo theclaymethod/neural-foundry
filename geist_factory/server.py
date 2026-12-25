@@ -39,6 +39,7 @@ def compiler_archive():
             "recipes/*.py",
             "primitives/*.py",
             "assets/neural_slop.json",
+            "assets/tokens.json",
         ):
             for f in sorted(ROOT.glob(pattern)):
                 add("geist_factory/" + f.relative_to(ROOT).as_posix(), f.read_bytes())
@@ -55,6 +56,9 @@ def snapshot(base=""):
     files["/"] = files.pop("/index.html")
     files["/architecture"] = files.pop("/architecture.html")
     files["/compiler.zip"] = compiler_archive()
+    for name, model in (("scope", "scope"), ("jargon", "corporate")):
+        exported = json.loads((ROOT / f"assets/{model}-webgpu.json").read_text())
+        files[f"/{name}.json"] = json.dumps({**exported, "name": name}).encode()
     files["/sans.ttf"] = (ROOT / "assets/geist.ttf").read_bytes()
     files["/mono.ttf"] = (ROOT / "assets/geistmono.ttf").read_bytes()
     version = hashlib.sha256()

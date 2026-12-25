@@ -4,7 +4,8 @@ Run from an installed checkout. The commands below use POSIX shell syntax.
 
 ```sh
 geist-foundry build [--mix KEY ...] [--base sans|mono|PATH] [--name NAME] [--out DIR] \
-  [--words WORD ...] [--style redline|highlight|ghost|strike] [--case fold|exact|title]
+  [--words WORD ...] [--style redline|highlight|ghost|strike|wavy] [--case fold|exact|title] \
+  [--rewrites 'WORD = SUGGESTION !!' ...] [--corrections 'TYPO = WORD' ...]
 geist-foundry train --positive FILE --negative FILE --name NAME \
   [--states N] [--style redline|highlight|ghost|strike] [--out DIR] \
   [--eval-positive FILE --eval-negative FILE]
@@ -12,7 +13,7 @@ geist-foundry test
 geist-foundry serve [--port 8930]
 ```
 
-Build defaults to all seven, Sans, Geist Mega, dist/, redline and case folding. Quote a multiword phrase as a single argument. The default words are `leverage`, `circle back` and `synergy`. Case `title` matches the title-cased phrase. The output stem is the lowercased family with spaces replaced by hyphens.
+Build defaults to the first seven keys below, Sans, Geist Mega, dist/, redline and case folding. Quote a multiword phrase as a single argument. The default words are `leverage`, `circle back` and `synergy`. Case `title` matches the title-cased phrase. The output stem is the lowercased family with spaces replaced by hyphens.
 
 | Key | Example | Priority |
 | --- | --- | ---: |
@@ -23,6 +24,21 @@ Build defaults to all seven, Sans, Geist Mega, dist/, redline and case folding. 
 | redline | `circle back` | 40 |
 | codeshape | If API usage is 95% | 45 |
 | neural_slop or neural:NAME | `hyperalignment` | 60 |
+
+The font programs use zero-width marks as registers and draw with anchored marks.
+
+| Key | Syntax |
+| --- | --- |
+| calculator | `12*14=`, `7+5=`, `9-4=`, `26mi=`, `20C=`, `7kg=` |
+| tasks | `[x]`, `[ ]`, then `[=]` for the count |
+| rewrites | phrases from `--rewrites`, one to three `!` for severity |
+| autocorrect | typos from `--corrections`, each at least as long as its word |
+| meter, rgb, tint | `72%`, `#ecd17a=`, `red roses` |
+| invariants | `inv n<3 \| n=0 -> inc -> dec -> reset ?` |
+| pet | `pet: feed play nap` |
+| automaton | `rule0:` to `rule255:` followed by 0s and 1s |
+| maze | `maze: ` followed by w, a, s, d |
+| tokens, bionic | any words |
 
 ## Train a reusable classifier
 
@@ -79,6 +95,6 @@ geist-foundry build --base geist_factory/assets/JetBrainsMono.ttf \
   --mix codeshape shortcuts hex neural:syntax --name "Syntax Notes"
 ```
 
-Folders `prose` and `legal` in `examples/train_data/` hold the other two datasets shown in the studio. The `legal` folder is binary and suits `--style redline`.
+Folders `prose` and `legal` in `examples/train_data/` hold the other two word lists shown in Train. The `legal` folder is binary and suits `--style redline`.
 
-The SDK accepts the same base path through `build(plugins, base=path)`. Use a licensed TTF, OTF or WOFF2 with printable ASCII. Base advances and units per em drive the painters. To train with NumPy, call `train("", "", "syntax", classes={"plain": "we the you", "keyword": "push pop yield"})` from `geist_factory.primitives.neural_fsm`, then wrap the result with `neural_fsm(model)`. Version 1 exports hold a binary head and a style. Version 2 exports hold ordered class names with plain at index zero and one integer class index per state. Both formats use one 26-column transition row per state.
+The SDK accepts the same base path through `build(plugins, base=path)`. Use a licensed TTF, OTF or WOFF2 with printable ASCII. Base advances and units per em drive the painters. To train with NumPy, call `train("", "", "syntax", classes={"plain": "we the you", "keyword": "push pop yield"})` from `geist_factory.primitives.neural_fsm`, then wrap the result with `neural_fsm(model)`. Version 1 exports hold a binary head and a style. Version 2 exports hold ordered class names with plain at index zero and one integer class index per state. Both formats use one 26-column transition row per state. Version 3 exports from the browser hold forward and backward voting heads. Version 4 adds a phrase automaton for sentence memory.

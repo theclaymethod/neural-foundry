@@ -10,16 +10,56 @@ const object = (properties, required = []) => ({
 const syntax = ['keyword', 'constant', 'string', 'comment', 'entity']
 const style = choice('highlight', 'redline', 'strike', 'ghost')
 const name = { ...string, pattern: '^[A-Za-z0-9_-]{1,48}$' }
+const heads = {
+  type: 'integer',
+  enum: [8, 16, 32, 64],
+  description: 'Small discrete networks that vote on each word.',
+}
+const depth = {
+  ...choice('fast', 'standard', 'deep'),
+  description:
+    'Training time: about 2, 12 or 35 seconds on Apple Metal. Defaults to standard.',
+}
+const epochs = {
+  type: 'integer',
+  minimum: 1,
+  maximum: 2000,
+  description: 'Overrides the epochs of the chosen depth.',
+}
 const indices = {
   type: 'array',
   items: { type: 'integer', minimum: 0, maximum: 127 },
   minItems: 2,
   maxItems: 128,
 }
+const votingHeads = {
+  type: 'array',
+  minItems: 4,
+  maxItems: 32,
+  items: object(
+    Object.fromEntries(
+      ['next', 'votes'].map((k) => [
+        k,
+        {
+          type: 'array',
+          minItems: 9,
+          maxItems: 9,
+          items: {
+            type: 'array',
+            minItems: 1,
+            maxItems: 26,
+            items: { type: 'integer', minimum: -7, maximum: 8 },
+          },
+        },
+      ]),
+    ),
+    ['next', 'votes'],
+  ),
+}
 const plugin = object(
   {
     name,
-    version: { type: 'integer', enum: [1, 2] },
+    version: { type: 'integer', enum: [1, 2, 3] },
     style,
     classes: { type: 'array', items: choice('plain', ...syntax) },
     head: indices,
@@ -29,8 +69,16 @@ const plugin = object(
       minItems: 2,
       maxItems: 128,
     },
+    forward: votingHeads,
+    backward: votingHeads,
+    bias: {
+      type: 'array',
+      minItems: 1,
+      maxItems: 5,
+      items: { type: 'integer', minimum: -56, maximum: 56 },
+    },
   },
-  ['version', 'name', 'head', 'transition'],
+  ['version', 'name'],
 )
 const training = object(
   {
@@ -50,8 +98,9 @@ const training = object(
         'Return a model name instead of the full transition table and loss history.',
     },
     style,
-    states: { type: 'integer', enum: [32, 64] },
-    epochs: { type: 'integer', minimum: 1, maximum: 500 },
+    heads,
+    depth,
+    epochs,
     classes: object(
       Object.fromEntries(['plain', ...syntax].map((k) => [k, string])),
       ['plain'],
@@ -63,8 +112,6 @@ training.oneOf = [
   { required: ['positiveText', 'negativeText'] },
   { required: ['classes'] },
 ]
-const $ = (id) => document.getElementById(id)
-
 function validate(value, schema, path = 'arguments') {
   const {
     type,
@@ -167,8 +214,43 @@ export function register(
       (r) =>
         [
           r.backend === 'webgpu' ? 'WebGPU' : 'CPU',
-          r.states + ' states',
+          r.heads + ' heads',
           'loss ' + r.finalLoss.toFixed(3),
+        ].join(' · '),
+    ],
+    [
+      'train_context',
+      'Fit a sentence network whose memory crosses spaces. Reuse name as contextName.',
+      object(
+        {
+          name,
+          classes: {
+            type: 'array',
+            minItems: 2,
+            maxItems: 6,
+            description:
+              'Put plain first. Each label describes the last word of its phrases. Omit to use the built-in negation dataset.',
+            items: object(
+              {
+                label: { ...string, pattern: '^[A-Za-z][A-Za-z0-9 ]{0,15}$' },
+                phrases: { ...string, description: 'One phrase per line.' },
+              },
+              ['label', 'phrases'],
+            ),
+          },
+          heads,
+          depth,
+          epochs,
+          compact: { type: 'boolean' },
+        },
+        ['name'],
+      ),
+      (r) =>
+        [
+          r.heads + ' heads',
+          r.validationCount
+            ? r.correct + '/' + r.validationCount + ' unseen'
+            : 'no holdout',
         ].join(' · '),
     ],
     [
@@ -188,6 +270,32 @@ export function register(
             'Name returned by train_webgpu in this tab. Replaces neural_slop.',
         },
         plugin,
+        contextName: {
+          ...name,
+          description:
+            'Name returned by train_context in this tab. Runs beside pluginName.',
+        },
+        chips: {
+          type: 'boolean',
+          description:
+            'Float class names above words that the word model flags.',
+        },
+        rewrites: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 64,
+          items: string,
+          description:
+            'Lines such as "leverage = use !!" for the rewrites program.',
+        },
+        corrections: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 128,
+          items: string,
+          description:
+            'Lines such as "teh = the" for the autocorrect program. The word needs at least as many letters as the typo.',
+        },
         words: {
           type: 'array',
           items: string,
@@ -212,20 +320,6 @@ export function register(
       (r) => r.words.length + ' words · HarfBuzz ' + r.harfbuzz,
     ],
   ]
-  function log() {
-    $('calls').replaceChildren(
-      ...calls.map((c) => {
-        const row = document.createElement('div')
-        row.className = 'entry'
-        for (const t of [c.time, c.name, c.summary, c.duration]) {
-          const span = document.createElement('span')
-          span.textContent = t
-          row.append(span)
-        }
-        return row
-      }),
-    )
-  }
   const tools = definitions.map(([key, description, inputSchema, summary]) => {
     const name = 'geist_factory_' + key
     async function invoke(input = {}) {
@@ -238,7 +332,6 @@ export function register(
       }
       calls.unshift(entry)
       calls.length = Math.min(8, calls.length)
-      log()
       try {
         validate(input, inputSchema)
         const result = await actions[key](structuredClone(input))
@@ -249,51 +342,10 @@ export function register(
         throw e
       } finally {
         entry.duration = Math.round(performance.now() - start) + ' ms'
-        log()
       }
     }
     return { name, description, inputSchema, invoke }
   })
-  function select(i) {
-    Array.from($('tools').children).forEach((b, j) =>
-      b.setAttribute('aria-pressed', String(i === j)),
-    )
-    const schema = tools[i].inputSchema
-    const lines = Object.entries(schema.properties).map(
-      ([k, v]) =>
-        '    ' +
-        JSON.stringify(k) +
-        ': ' +
-        JSON.stringify(v).replaceAll('":', '": '),
-    )
-    const extra = Object.entries(schema)
-      .filter(([k]) => !['type', 'properties'].includes(k))
-      .map(([k, v]) => '  ' + JSON.stringify(k) + ': ' + JSON.stringify(v))
-    $('schema').textContent = [
-      '{',
-      '  "type": "object",',
-      '  "properties": {',
-      lines.join(',\n'),
-      '  },',
-      extra.join(',\n'),
-      '}',
-    ].join('\n')
-    $('schema').scrollTop = 0
-    $('snippet').textContent = [
-      'const tools = await document.modelContext.getTools()',
-      `const tool = tools.find(t => t.name === '${tools[i].name}')`,
-      'await document.modelContext.executeTool(tool, args)',
-    ].join('\n')
-  }
-  for (const [i, tool] of tools.entries()) {
-    const b = document.createElement('button'),
-      label = document.createElement('b')
-    label.textContent = tool.name
-    b.append(label, tool.description)
-    b.onclick = () => select(i)
-    $('tools').append(b)
-  }
-  select(0)
   const direct = ctx && ctx === document.modelContext
   const nativeTools = tools.map(({ invoke, ...tool }) => ({
     ...tool,
@@ -318,10 +370,6 @@ export function register(
     ctx.provideContext({ tools: nativeTools })
     registered = true
   }
-  if (registered) $('transport').dataset.ready = 'yes'
-  $('transport').textContent = registered
-    ? 'Native WebMCP and browser bridge'
-    : 'Browser bridge · Native WebMCP unavailable'
   async function callTool(name, input) {
     const tool = tools.find((t) => t.name === name)
     if (!tool)

@@ -3,76 +3,79 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>How Geist Foundry works</title>
+    <title>How Neural Foundry works</title>
     <link rel="icon" href="data:," />
     <script src="./theme.js"></script>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <header class="masthead">
-      <a class="wordmark" href="./">Geist Foundry</a>
-      <a class="guide" href="./">Open the specimen</a>
-      <ui-segmented-control id="theme" class="segments" aria-label="Studio mode">
-        <ui-segmented-control-item value="light">Light</ui-segmented-control-item>
-        <ui-segmented-control-item value="dark">Dark</ui-segmented-control-item>
-      </ui-segmented-control>
+      <a class="wordmark" href="./">Neural Foundry</a>
+      <a class="guide" href="./">Back</a>
+      <ui-toggle id="theme"
+        ><button aria-label="Dark mode" title="Dark mode"></button
+      ></ui-toggle>
     </header>
     <main class="essay">
-      <h1>Seven plugins, one font</h1>
-      <p class="result"><output id="result">Compiling Geist Mega…</output></p>
+      <h1>The font does the work</h1>
       <div class="columns">
         <section>
-          <h2>Geist Sans with each plugin</h2>
-          <table>
-            <thead>
-              <tr><th>Plugin</th><th>In the font</th><th>Solo WOFF2</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>Spoilers</td><td class="live">||under wraps||</td><td>34.7 KiB</td></tr>
-              <tr><td>Shortcuts</td><td class="live">[Cmd]+[K]</td><td>33.9 KiB</td></tr>
-              <tr><td>Sparkline</td><td class="live">[2,5,8,4,9]</td><td>35.0 KiB</td></tr>
-              <tr><td>Hex swatches</td><td class="live">#FF4F00</td><td>64.0 KiB</td></tr>
-              <tr><td>Word rules</td><td class="live">circle back</td><td>33.4 KiB</td></tr>
-              <tr><td>CodeShape</td><td class="live">If API is 95%</td><td>37.5 KiB</td></tr>
-              <tr><td>Neural slop</td><td class="live">hyperalignment</td><td>41.9 KiB</td></tr>
-            </tbody>
-          </table>
-          <p>Each file includes the base font. Mixing embeds it once.</p>
+          <p class="live">the demo was fast</p>
+          <h2>Letters step a network</h2>
+          <p>
+            Small networks read each word letter by letter. Every step is one
+            glyph substitution, and their votes choose the color.
+          </p>
         </section>
         <section>
-          <h2>Train a plugin and build the font</h2>
-          <pre>
-d=examples/train_data/human_vs_corposlop
-<b>geist-foundry train</b> --name slop --states 64 \
-  --positive "$d/positive.txt" --style highlight \
-  --negative "$d/negative.txt"
-
-<b>geist-foundry build</b> --mix hex shortcuts sparkline \
-  spoilers codeshape redline neural:slop --name "Geist Mega"</pre
-          >
-          <h2>Agent Skill</h2>
-          <p><code>skill/SKILL.md</code> guides design, testing and export.</p>
-          <p><code>skill/references/recipes-and-cli.md</code></p>
-          <p><code>skill/references/opentype-gotchas.md</code></p>
+          <p class="live">not for us fast</p>
+          <h2>Invisible marks remember</h2>
+          <p>
+            Marks with no width carry state across spaces, so “not” can reach a
+            later word. Punctuation clears them.
+          </p>
+        </section>
+        <section>
+          <p class="live">12*14= 26mi=</p>
+          <h2>Other marks draw</h2>
+          <p>
+            Digits, chips and boards are glyphs anchored above or below the
+            line. The text you copy stays the text you typed.
+          </p>
+        </section>
+        <section>
+          <p class="live">synergization</p>
+          <h2>Many networks teach one</h2>
+          <p>
+            WebGPU trains up to 32 teachers. One student learns their combined
+            answers, and only its whole-number tables enter the font.
+          </p>
         </section>
       </div>
+      <h2>Command line</h2>
+      <pre>
+geist-foundry build --mix hex shortcuts sparkline calculator --name "Field Notes"
+geist-foundry serve --port 8930</pre>
     </main>
     <script type="module">
       import { onTheme } from './chrome.js'
       import { compileFont } from './compiler.js'
       onTheme(() => {})
+      const context = await (await fetch('./scope.json')).json()
       const build = await compileFont({
         base: 'sans',
-        mix: ['spoilers', 'shortcuts', 'sparkline', 'hex', 'redline', 'codeshape', 'neural_slop'],
-        words: ['leverage', 'circle back', 'synergy'],
+        mix: ['calculator', 'neural_slop'],
+        words: [],
         style: 'redline',
+        context,
+        chips: true,
       })
-      document.fonts.add(await new FontFace('Geist Mega', build.fonts.woff2).load())
+      document.fonts.add(
+        await new FontFace('Geist Mega', build.fonts.woff2).load(),
+      )
       const palettes = document.createElement('style')
       palettes.textContent = build.css.slice(build.css.indexOf('\n'))
       document.head.append(palettes)
-      document.querySelector('#result').textContent =
-        `Geist Mega is ${(build.woff2 / 1024).toFixed(1)} KiB of WOFF2 with ${build.lookups} GSUB lookups.`
     </script>
   </body>
 </html>

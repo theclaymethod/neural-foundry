@@ -1,91 +1,167 @@
 import { onTheme, theme } from './chrome.js'
 import { compileFont, offlineReady } from './compiler.js'
 import * as hb from './index.mjs'
-import { fit, hardware, classify, words } from './trainer.js'
+import {
+  classify,
+  fit,
+  fitContext,
+  hardware,
+  holdout,
+  parsePhrases,
+  verdicts,
+  words,
+} from './trainer.js'
 import { register } from './tools.js'
-const datasets = await (await fetch('./demo.json')).json()
-let dataset = datasets[0],
-  activePlugin,
-  latest,
-  custom,
-  hbFont,
-  fitting = false
+import { hangWall } from './wall.js'
+const [corpora, scope, shippedScope] = await Promise.all(
+  ['./demo.json', './scopes.json', './scope.json'].map(async (path) =>
+    (await fetch(path)).json(),
+  ),
+)
+const datasets = [
+  ...corpora,
+  {
+    ...scope,
+    label: 'Sentence memory',
+    train: scope.groups,
+    unseen: scope.validation,
+    phrases: true,
+    sample:
+      'The demo was fast.\nThe launch was not for our team fast.\nThe update is not simple but it is honest.\nThis page is hardly in any way useful.',
+  },
+]
 
 const $ = (id) => document.getElementById(id)
 const editor = $('editor')
 const models = new Map()
-// Rack order is the order in which the compiler runs each plugin.
-const recipes = [
+// The order here is the order in which the compiler runs each plugin.
+const plugins = [
   ['spoilers', 'Spoilers', '||launch date||'],
-  ['shortcuts', 'Shortcuts', '[Cmd]+[K]'],
-  ['sparkline', 'Sparkline', '[2,5,8,4,9]'],
+  ['shortcuts', 'Keycaps', '[Cmd]+[K]'],
+  ['sparkline', 'Sparklines', '[2,5,8,4,9]'],
   ['hex', 'Hex swatches', '#FF4F00'],
-  ['redline', 'Word rules', 'circle back'],
-  ['codeshape', 'CodeShape', 'If API is 95%'],
-  ['neural_slop', 'Neural slop', 'hyperalignment'],
+  ['redline', 'Marked words', 'circle back'],
+  ['codeshape', 'Code shapes', 'If API is 95%'],
+  ['neural_slop', 'Jargon network', 'hyperalignment'],
+  ['calculator', 'Calculator', '12*14= 26mi='],
+  ['tasks', 'Task counter', '[x] [ ] [=]'],
+  ['rewrites', 'Rewrites', 'circle back'],
+  ['autocorrect', 'Autocorrect', 'teh, definately'],
+  ['meter', 'Percent meter', '72%'],
+  ['rgb', 'Hex to RGB', '#ecd17a='],
+  ['tint', 'Color words', 'red roses'],
+  ['invariants', 'Model checker', 'inv n<1 | n=0 -> inc ?'],
+  ['pet', 'Pixel pet', 'pet: feed play nap'],
+  ['tokens', 'Token blocks', 'internationalization'],
+  ['automaton', 'Cellular automaton', 'rule90: 0000000100000000'],
+  ['maze', 'Maze game', 'maze: wwdd'],
+  ['bionic', 'Bold openings', 'guides the eye'],
 ]
-const samples = {
-  Showcase:
-    'If API usage rises 10x, ping @alex.\nSet links to #FF4F00 with [Cmd]+[K].\nWeekly visits [2,5,8,4,9] are up.\nKeep the date ||under wraps||.\nSkip synergy and hyperalignment.',
-  'Release note':
-    'Press [Cmd]+[Shift]+[K] to search.\nThe new accent is #0A84FF.\nBuilds finish 3x faster (roughly 40s).\nStatus is "ready" for @maria.',
-  'Weekly report':
-    'Signups [1,3,4,6,9] rose 38%.\nErrors [9,6,4,2,1] fell, but cost $240.\nNext quarter is ||not public||.\nWe will circle back on Monday.',
-  'Style guide':
-    'Never leverage a word like synergy.\nAvoid operationalization.\nWrite plainly, then stop.\nInk #171614 on paper #F5F3ED.',
-  Characters:
-    'Hamburgefonstiv\nabcdefghijklmnopqrstuvwxyz\n0123456789 $%&@#?!\n#F00 #FA0 #0A0 #06F #90C\n[0,1,2,3,4,5,6,7,8,9]',
+const builtIn = plugins.map(([key]) => key)
+const mega = builtIn.slice(0, 7)
+const machines = builtIn.slice(7, 16)
+const showcase =
+  'If API usage rises 10x, ping @alex.\nSet links to #FF4F00 with [Cmd]+[K].\nWeekly visits [2,5,8,4,9] are up.\nKeep the date ||under wraps||.\nSkip synergy and hyperalignment.'
+// Studio and Train each keep their own text, and note when you have edited it.
+const texts = { studio: showcase, train: '' },
+  edited = {}
+let view = 'studio'
+editor.value = showcase
+function write(text, target = view) {
+  texts[target] = text
+  if (target === view) editor.value = text
 }
-for (const [i, [key, label, sample]] of recipes.entries()) {
-  const row = document.createElement('label')
-  row.className = 'plugin'
-  row.innerHTML = `<header><span class="order">${i + 1}</span>
-    <ui-switch id="${key}" default-checked aria-labelledby="${key}-name"><ui-switch-thumb></ui-switch-thumb></ui-switch></header>
-    <span class="live" aria-hidden="true">${sample}</span>
-    <b id="${key}-name">${label}</b><code>${sample}</code>`
-  $('recipes').append(row)
-  $(key).addEventListener('checkedchange', () => queueMicrotask(schedule))
-}
-for (const name of Object.keys(samples)) {
-  const item = document.createElement('ui-segmented-control-item')
-  item.setAttribute('value', name)
-  item.textContent = name
-  $('samples').append(item)
-}
-$('samples').value = 'Showcase'
-editor.value = samples.Showcase
-$('samples').addEventListener('valuechange', ({ detail }) => {
-  editor.value = samples[detail.value]
-  delete editor.dataset.edited
-})
 $('palette').value = theme()
 
-// Each view remembers its own specimen size.
-const sizes = {
-  mix: Math.max(24, Math.min(64, Math.round(innerWidth / 22))),
-  train: innerWidth < 760 ? 20 : 26,
+function cell(key, label, sample) {
+  const row = document.createElement('label')
+  row.className = 'plugin'
+  row.innerHTML = `<b id="${key}-name"></b>
+    <ui-switch id="${key}" aria-labelledby="${key}-name"><ui-switch-thumb></ui-switch-thumb></ui-switch>
+    <span class="live" aria-hidden="true"></span>`
+  row.querySelector('b').textContent = label
+  row.querySelector('.live').textContent = sample
+  $('plugins').append(row)
+  $(key).addEventListener('checkedchange', ({ detail }) => {
+    demonstrate(key, detail.value)
+    if (detail.value && key === 'neural_slop') $('word').checked = false
+    queueMicrotask(schedule)
+  })
 }
-let view = 'mix'
-function resize() {
-  $('size').value = sizes[view]
-  editor.style.setProperty('--size', sizes[view] + 'px')
+// Switching a plugin on types its sample, unless the text is already yours.
+// The two that draw a whole picture below their line get the page to themselves.
+const pictures = {
+  automaton: ['rule90: ' + '0'.repeat(20) + '1' + '0'.repeat(20), 28],
+  maze: ['maze: wwwwsssswddd', 64],
+}
+let picture = null
+function demonstrate(key, on) {
+  if (on) picture = key in pictures ? key : null
+  else if (picture === key) picture = null
+  if (edited.studio) return
+  const extras = [...document.querySelectorAll('#plugins ui-switch')].filter(
+    ({ id, checked }) =>
+      !mega.includes(id) && !(id in pictures) && (id === key ? on : checked),
+  )
+  const [text, size] = pictures[picture] ?? [
+    [showcase, ...extras.map(({ id }) => sampleOf(id).textContent)].join('\n'),
+    defaultSize,
+  ]
+  write(text, 'studio')
+  resize(size)
+}
+const sampleOf = (key) => $(key).closest('label').querySelector('.live')
+const trained = { word: null, sentence: shippedScope }
+cell('word', 'Your words', '')
+cell('sentence', 'Sentence memory', 'not for us fast')
+for (const plugin of plugins) cell(...plugin)
+cell('chips', 'Class names above words', 'synergization')
+$('word').closest('label').hidden = true
+for (const key of mega) $(key).checked = true
+const active = (slot) => ($(slot).checked ? trained[slot] : null)
+function install(slot, model, sample) {
+  trained[slot] = model
+  const row = $(slot).closest('label')
+  row.hidden = false
+  row.querySelector('b').textContent = model.name
+  if (sample) sampleOf(slot).textContent = sample
+  $(slot).checked = true
+}
+const linesOf = (id) =>
+  $(id)
+    .value.split('\n')
+    .filter((x) => x.trim())
+$('rewrite-lines').value = scope.rewrites
+$('typo-lines').value = scope.corrections
+
+// Each view remembers its own specimen size.
+const defaultSize = Math.max(24, Math.min(64, Math.round(innerWidth / 22)))
+const sizes = {
+  studio: defaultSize,
+  train: innerWidth < 760 ? 22 : 34,
+}
+function resize(size) {
+  sizes[view] = size
+  $('size').value = size
+  editor.style.setProperty('--size', size + 'px')
 }
 $('size').format = (value) => value + ' px'
-$('size').addEventListener('valuechange', ({ detail }) => {
-  sizes[view] = detail.value
-  editor.style.setProperty('--size', detail.value + 'px')
-})
+$('size').addEventListener('valuechange', ({ detail }) => resize(detail.value))
 function show(tab) {
-  if (tab === 'inspect') return
+  $('tabs').value = tab
+  if (tab === 'show') return
   view = tab
-  resize()
+  write(texts[tab])
+  resize(sizes[tab])
 }
 $('tabs').addEventListener('valuechange', ({ detail }) => show(detail.value))
-resize()
+resize(sizes.studio)
 
 let generation = 0,
   timer,
   build,
+  hbFont,
+  custom,
   urls = {},
   face,
   settings,
@@ -149,18 +225,22 @@ function schedule() {
   timer = setTimeout(() => compile().catch(announce), 220)
 }
 function mix() {
-  return recipes.map(([key]) => key).filter((key) => $(key).checked)
+  return builtIn.filter((key) => $(key).checked)
+}
+function known(name, sentence) {
+  const model = models.get(name)
+  if (!model || (model.version === 4) !== sentence)
+    throw Error(
+      `Unknown ${sentence ? 'contextName. Train it with geist_factory_train_context' : 'pluginName. Use the name from geist_factory_train_webgpu'} in this tab first.`,
+    )
+  return model
 }
 async function compile(options = {}) {
   if (options.pluginName) {
     if (options.plugin) throw Error('Use pluginName or plugin, not both.')
-    const model = models.get(options.pluginName)
-    if (!model)
-      throw Error(
-        'Unknown pluginName. Use the name from geist_factory_train_webgpu in this tab first.',
-      )
-    options.plugin = model
+    options.plugin = known(options.pluginName, false)
   }
+  if (options.contextName) options.context = known(options.contextName, true)
   if (options.baseFont === 'custom' && !custom)
     throw Error(
       'Choose a custom font in the file picker first, or use sans or mono.',
@@ -177,22 +257,25 @@ async function compile(options = {}) {
     throw Error(
       'Use up to 16 nonempty ASCII phrases, each under 41 characters without commas.',
     )
-  if (options.plugin && recipes.some(([key]) => key === options.plugin.name))
+  if (options.plugin && builtIn.includes(options.plugin.name))
     throw Error('Give your model a name distinct from the built-in recipes.')
 
   const id = ++generation
   clearTimeout(timer)
-  $('status').textContent = 'Compiling font…'
+  $('status').textContent = 'Compiling'
   $('copy').disabled = true
   for (const ext of ['woff2', 'ttf']) $(ext).removeAttribute('href')
-  if (options.plugin) {
-    activePlugin = options.plugin
-  }
   if (options.mix) {
-    for (const [key] of recipes) $(key).checked = options.mix.includes(key)
-    if (!options.plugin) activePlugin = null
+    for (const key of builtIn) $(key).checked = options.mix.includes(key)
+    for (const slot of ['word', 'sentence']) $(slot).checked = false
   }
-  if (activePlugin) $('neural_slop').checked = false
+  if (options.plugin) install('word', options.plugin, options.sample)
+  if (options.context) install('sentence', options.context, options.sample)
+  if (options.chips !== undefined) $('chips').checked = options.chips
+  if (options.rewrites) $('rewrite-lines').value = options.rewrites.join('\n')
+  if (options.corrections)
+    $('typo-lines').value = options.corrections.join('\n')
+  if ($('word').checked) $('neural_slop').checked = false
   if (options.baseFont) {
     $('base').value = options.baseFont
   }
@@ -212,7 +295,11 @@ async function compile(options = {}) {
     mix: keys,
     words,
     style: $('style').value,
-    plugin: activePlugin,
+    plugin: active('word'),
+    context: active('sentence'),
+    chips: $('chips').checked,
+    rewrites: linesOf('rewrite-lines'),
+    corrections: linesOf('typo-lines'),
     font: base === 'custom' ? custom.data : undefined,
   })
   const bytes = (ext) => next.fonts[ext]
@@ -224,25 +311,12 @@ async function compile(options = {}) {
   build = next
   editor.style.fontFamily = '"Geist Mega"'
   hbFont = new hb.Font(new hb.Face(new hb.Blob(bytes('ttf').buffer)))
-  $('active').replaceChildren()
-  if (activePlugin) {
-    const button = document.createElement('button')
-    button.className = 'link'
-    button.textContent = 'Remove model'
-    button.onclick = () => {
-      activePlugin = null
-      schedule()
-    }
-    $('active').append(
-      (keys.includes('codeshape') ? 'CodeShape + ' : '') +
-        activePlugin.name +
-        ' · ' +
-        activePlugin.head.length +
-        ' states',
-      button,
-    )
-  }
-
+  $('stage').dataset.picture =
+    Object.keys(pictures).find((key) => keys.includes(key)) ?? ''
+  $('stage').toggleAttribute(
+    'data-annotated',
+    Object.keys(build.annotations).length > 0,
+  )
   for (const ext of ['woff2', 'ttf']) {
     if (urls[ext]) URL.revokeObjectURL(urls[ext])
     urls[ext] = URL.createObjectURL(
@@ -253,7 +327,7 @@ async function compile(options = {}) {
   $('sets').replaceChildren()
   for (const tag of Object.keys(build.sets)) {
     const toggle = document.createElement('ui-toggle')
-    toggle.innerHTML = `<button><span class="tag">${tag}</span>Line chart</button>`
+    toggle.innerHTML = `<button>Sparklines as lines</button>`
     toggle.pressed = useLine
     toggle.addEventListener('pressedchange', ({ detail }) => {
       useLine = detail.value
@@ -262,17 +336,8 @@ async function compile(options = {}) {
     $('sets').append(toggle)
   }
   restyle()
-  $('status').replaceChildren(
-    ...[
-      [(build.woff2 / 1024).toFixed(1), ' KiB WOFF2 · '],
-      [build.lookups, ' lookups · '],
-      [build.compileMs, ' ms'],
-    ].flatMap(([figure, unit]) => {
-      const strong = document.createElement('b')
-      strong.textContent = figure
-      return [strong, unit]
-    }),
-  )
+  $('status').textContent =
+    `${(build.woff2 / 1024).toFixed(1)} KiB, ${build.lookups} lookups, built in ${(build.compileMs / 1000).toFixed(1)} s`
   $('copy').disabled = false
   return {
     woff2Bytes: build.woff2,
@@ -298,14 +363,16 @@ onValue('base', schedule)
 onValue('style', schedule)
 onValue('palette', restyle)
 $('words').oninput = schedule
+$('rewrite-lines').oninput = () => {
+  if ($('rewrites').checked) schedule()
+}
+$('typo-lines').oninput = () => {
+  if ($('autocorrect').checked) schedule()
+}
 $('accent').oninput = restyle
 onTheme((mode) => {
   if (['light', 'dark'].includes($('palette').value)) $('palette').value = mode
   restyle()
-  plot()
-})
-$('neural_slop').addEventListener('checkedchange', (e) => {
-  if (e.detail.value) activePlugin = null
 })
 $('file').onchange = async (e) => {
   const file = e.target.files[0]
@@ -315,7 +382,7 @@ $('file').onchange = async (e) => {
   const reader = new FileReader()
   reader.onload = () => {
     custom = { name: file.name, data: reader.result.split(',')[1] }
-    $('custom').disabled = false
+    $('custom').hidden = false
     $('custom').textContent = file.name
     $('custom').title = file.name
     $('base').value = 'custom'
@@ -326,167 +393,260 @@ $('file').onchange = async (e) => {
 const syntaxClasses = ['keyword', 'constant', 'string', 'comment', 'entity']
 const captions = {
   plain: 'Plain',
-  negative: 'Keep plain (negative)',
-  positive: 'Apply style (positive)',
-  keyword: 'Keyword',
-  constant: 'Constant',
-  string: 'String',
-  comment: 'Comment',
-  entity: 'Entity',
+  negative: 'Plain',
+  positive: 'Marked',
+  keyword: 'Keywords',
+  constant: 'Constants',
+  string: 'Strings',
+  comment: 'Hedges',
+  entity: 'Entities',
 }
-function fields(groups, labels = captions) {
-  const syntax = !('positive' in groups)
-  $('paint').hidden = syntax
-  $('classes').className = syntax ? 'syntax' : ''
-  $('classes').replaceChildren()
-  for (const key of syntax ? Object.keys(groups) : ['positive', 'negative']) {
-    const label = document.createElement('label'),
-      input = document.createElement('textarea')
-    const count = document.createElement('span')
-    const tally = () => {
-      const { size } = new Set(words(input.value))
-      count.textContent = size + (size === 1 ? ' word' : ' words')
-    }
-    label.append(labels[key], count)
-    if (syntaxClasses.includes(key)) label.style.color = `var(--${key})`
-    input.value = groups[key]
-    input.name = key
-    input.spellcheck = false
-    input.autocomplete = 'off'
-    input.oninput = tally
-    tally()
-    label.append(input)
-    $('classes').append(label)
+// Sentence classes take their colors in order, as they do in the font.
+const scopeColors = [
+  'tertiary',
+  'alert',
+  'ready',
+  'keyword',
+  'constant',
+  'entity',
+]
+const colorOf = (label, i) =>
+  syntaxClasses.includes(label)
+    ? label
+    : dataset.phrases
+      ? scopeColors[i]
+      : label === 'positive'
+        ? 'mark'
+        : 'tertiary'
+const percent = (share) => +(100 * share).toFixed(1) + '%'
+let dataset = datasets[0]
+
+const form = $('classes')
+function addClass(label, text, i) {
+  const row = document.createElement('label'),
+    name = document.createElement('b'),
+    count = document.createElement('small'),
+    input = document.createElement('textarea')
+  row.style.setProperty('--swatch', `var(--${colorOf(label, i)})`)
+  name.textContent = dataset.captions?.[label] ?? captions[label] ?? label
+  const tally = () => {
+    const size = dataset.phrases
+      ? parsePhrases(input.value).length
+      : new Set(words(input.value)).size
+    count.textContent = size
   }
+  Object.assign(input, { value: text, name: label, spellcheck: false })
+  input.autocomplete = 'off'
+  input.oninput = () => {
+    tally()
+    examine()
+  }
+  tally()
+  row.append(name, count, input)
+  form.append(row)
+  return input
 }
-for (const { id, label, train, style } of datasets) {
+function showClasses(groups) {
+  form.replaceChildren()
+  const labels = Object.keys(groups)
+  if ('positive' in groups) labels.sort((a) => (a === 'positive' ? -1 : 1))
+  labels.forEach((label, i) => addClass(label, groups[label], i))
+  $('paint').hidden = !('positive' in groups)
+  $('unused').replaceChildren()
+  if (!dataset.phrases && 'plain' in groups)
+    for (const label of syntaxClasses.filter((k) => !(k in groups))) {
+      const button = document.createElement('button')
+      button.className = 'link'
+      button.textContent = 'Add ' + captions[label].toLowerCase()
+      button.onclick = () => {
+        button.remove()
+        addClass(label, '').focus()
+      }
+      $('unused').append(button)
+    }
+  examine()
+}
+const groupsNow = () =>
+  Object.fromEntries(
+    Array.from(form.querySelectorAll('textarea'), (e) => [e.name, e.value]),
+  )
+const same = (a, b) =>
+  Object.keys(a).length === Object.keys(b).length &&
+  Object.keys(a).every((k) => a[k] === b[k])
+const curatedFor = (groups) => datasets.find(({ train }) => same(train, groups))
+
+for (const { id, label } of datasets) {
   const item = document.createElement('ui-segmented-control-item')
   item.setAttribute('value', id)
-  const detail = document.createElement('small')
-  detail.textContent =
-    'positive' in train
-      ? 'Two classes, ' + style
-      : 'Five syntax classes'
-  item.append(label, detail)
+  item.textContent = label
   $('preset').append(item)
 }
-function loadDataset() {
-  dataset = datasets.find(({ id }) => id === $('preset').value) || dataset
+function loadDataset(id = $('preset').value) {
+  dataset = datasets.find((d) => d.id === id) || dataset
   $('preset').value = dataset.id
-  fields(dataset.train, dataset.captions)
   $('name').value = dataset.name
-  $('effect').value = dataset.style
+  if (dataset.style) $('effect').value = dataset.style
+  edited.train = false
+  write(dataset.sample, 'train')
+  showClasses(dataset.train)
 }
 onValue('preset', loadDataset)
-$('demo').onclick = loadDataset
-loadDataset()
-let history = []
-function plot(probe) {
-  const canvas = $('curve'),
-    { clientWidth: width, clientHeight: height } = canvas
-  if (!width) return
-  canvas.width = width * devicePixelRatio
-  canvas.height = height * devicePixelRatio
-  const ctx = canvas.getContext('2d'),
-    ink = getComputedStyle(document.documentElement),
-    color = (name) => ink.getPropertyValue('--' + name)
-  ctx.scale(devicePixelRatio, devicePixelRatio)
-  ctx.font = '12px Mono, monospace'
-  ctx.textBaseline = 'middle'
-  const left = 38,
-    right = width - 5,
-    top = 22,
-    bottom = height - 32
-  const epochs = Math.max(1, history.length ? history.length - 1 : +$('epochs').value)
-  const step = history[0] > 1 ? 0.5 : 0.2,
-    high = Math.ceil((history[0] || 0.8) / step) * step
-  const x = (epoch) => left + (epoch / epochs) * (right - left),
-    y = (loss) => bottom - (loss / high) * (bottom - top)
-  const line = (x1, y1, x2, y2) => {
-    ctx.beginPath()
-    ctx.moveTo(x1, y1)
-    ctx.lineTo(x2, y2)
-    ctx.stroke()
-  }
-  ctx.lineWidth = 1
-  ctx.fillStyle = color('tertiary')
-  ctx.textAlign = 'right'
-  for (let i = 0; i <= Math.round(high / step); i++) {
-    const at = Math.round(y(i * step)) + 0.5
-    ctx.strokeStyle = color(i ? 'rule' : 'ink')
-    line(left, at, right, at)
-    ctx.fillText((i * step).toFixed(1), left - 12, at)
-  }
-  ctx.strokeStyle = color('ink')
-  for (let i = 0; i <= 4; i++) {
-    const epoch = Math.round((i * epochs) / 4)
-    line(x(epoch), bottom, x(epoch), bottom + 5)
-    ctx.textAlign = i === 4 ? 'right' : i ? 'center' : 'left'
-    ctx.fillText(epoch, x(epoch), bottom + 17)
-  }
-  if (!history.length) return
-  ctx.beginPath()
-  history.forEach((loss, epoch) => ctx.lineTo(x(epoch), y(loss)))
-  ctx.strokeStyle = color('accent')
-  ctx.lineWidth = 2
-  ctx.lineJoin = 'round'
-  ctx.stroke()
-  const epoch = probe ?? history.length - 1
-  if (probe !== undefined) {
-    ctx.strokeStyle = color('edge')
-    ctx.lineWidth = 1
-    line(x(epoch), top, x(epoch), bottom)
-  }
-  ctx.beginPath()
-  ctx.arc(x(epoch), y(history[epoch]), 4, 0, 7)
-  ctx.fillStyle = color('accent')
-  ctx.fill()
-  ctx.fillStyle = color('ink')
-  ctx.textAlign = x(epoch) > width / 2 ? 'right' : 'left'
-  ctx.fillText(
-    'epoch ' + epoch + '  loss ' + history[epoch].toFixed(3),
-    x(epoch) + (x(epoch) > width / 2 ? -2 : 10),
-    y(history[epoch]) - 15,
+$('demo').onclick = () => loadDataset(dataset.id)
+
+// The exam is every held-out word or phrase, colored as the font reads it.
+let questions = []
+function examine() {
+  const groups = groupsNow(),
+    unseen = curatedFor(groups)?.unseen,
+    labels = Object.keys(groups)
+  questions = labels.flatMap((label) => {
+    const rows = dataset.phrases
+      ? parsePhrases((unseen ?? groups)[label] ?? '')
+      : [...new Set(words((unseen ?? groups)[label] ?? ''))]
+    return (unseen ? rows : holdout(rows, dataset.phrases ? 10 : 5)).map(
+      (text) => ({ text, label }),
+    )
+  })
+  $('validation').textContent = questions.length || ''
+  $('validation').dataset.idle = 'yes'
+  $('verdict').textContent = questions.length
+    ? `unseen ${unit()} held back to test the font`
+    : 'List at least five examples per class to test the font'
+  mark()
+}
+const unit = () => (dataset.phrases ? 'phrases' : 'words')
+function mark(read) {
+  const order = Object.keys(groupsNow())
+  const labels = 'positive' in groupsNow() ? ['negative', 'positive'] : order
+  const seen = questions.map(({ text, label }) => {
+    const found = read && labels[read(text)]
+    return { text, label, found, wrong: !!read && found !== label }
+  })
+  const shown = dataset.phrases
+    ? [
+        ...seen.filter(({ wrong }) => wrong),
+        ...seen.filter(({ wrong }, i) => !wrong && i % 11 === 0),
+      ].slice(0, 18)
+    : seen
+  $('unseen').className = dataset.phrases ? 'phrases' : ''
+  $('unseen').replaceChildren(
+    ...shown.map(({ text, found, wrong }) => {
+      const item = document.createElement('span'),
+        last = document.createElement('b')
+      last.textContent = dataset.phrases ? text.at(-1) : text
+      if (dataset.phrases)
+        item.append(text.slice(0, -1).join(' ').replace(/n t\b/g, "n't") + ' ')
+      item.append(last)
+      const flagged = found && !['plain', 'negative'].includes(found)
+      if (flagged)
+        item.style.setProperty(
+          '--swatch',
+          `var(--${colorOf(found, order.indexOf(found))})`,
+        )
+      item.toggleAttribute('data-flagged', !!flagged)
+      item.toggleAttribute('data-wrong', wrong)
+      return item
+    }),
   )
+  const right = seen.filter(({ wrong }) => !wrong).length
+  if (!read || !seen.length) return
+  $('validation').textContent = percent(right / seen.length)
+  delete $('validation').dataset.idle
+  $('verdict').textContent =
+    `${right} of ${seen.length} unseen ${unit()} read right` +
+    (right < seen.length ? ', the rest are boxed' : '')
 }
-$('curve').onpointermove = ({ offsetX }) => {
-  if (!history.length) return
-  const share = (offsetX - 38) / ($('curve').clientWidth - 43)
-  plot(Math.round(Math.max(0, Math.min(1, share)) * (history.length - 1)))
+
+let running = null
+function offer(model) {
+  models.set(model.name, model)
+  const link = $('export')
+  if (link.href) URL.revokeObjectURL(link.href)
+  link.href = URL.createObjectURL(
+    new Blob([JSON.stringify(model)], { type: 'application/json' }),
+  )
+  link.download = model.name + '.json'
+  link.hidden = false
 }
-$('curve').onpointerleave = () => plot()
-new ResizeObserver(() => plot()).observe($('curve'))
-document.fonts.load('12px Mono').then(() => plot())
-function readout(id, text, detail) {
-  $(id).textContent = text
-  delete $(id).dataset.idle
-  if (detail) {
-    const small = document.createElement('small')
-    small.textContent = detail
-    $(id).append(small)
+// One run at a time shares the exam, the progress line and the GPU.
+async function session({ epochs, depth }, run) {
+  if (running) throw Error('Training is already running')
+  if (
+    epochs !== undefined &&
+    (!Number.isInteger(epochs) || epochs < 1 || epochs > 2000)
+  )
+    throw Error('Use 1 to 2000 epochs')
+  const started = performance.now()
+  const mine = (running = { stopped: false })
+  let drawn = 0
+  $('fit').textContent = 'Stop'
+  $('fit').classList.add('running')
+  $('notice').textContent = 'Training'
+  delete $('notice').dataset.failed
+  const tick = ({ share, read }) => {
+    if (mine.stopped) throw Error('Stopped')
+    const now = performance.now(),
+      left = ((now - started) / share) * (1 - share)
+    $('fit').style.setProperty('--done', share)
+    $('notice').textContent =
+      share < 0.05 ? 'Training' : `About ${Math.ceil(left / 1000)} s left`
+    if (!read || now - drawn < 250) return
+    drawn = now
+    mark(read)
+  }
+  try {
+    const result = await run(tick)
+    const { plugin } = result
+    mark(
+      plugin.version === 4
+        ? (phrase) => verdicts(plugin, phrase).at(-1)
+        : (word) => classify(plugin, word),
+    )
+    const seconds = result.trainMs / 1000
+    $('notice').textContent = `Trained in ${seconds.toFixed(1)} s`
+    // From now on the label tells how long this machine takes.
+    $('depth').querySelector(`[value=${depth}] small`).textContent =
+      Math.ceil(seconds) + ' s'
+    offer(plugin)
+    return result
+  } catch (e) {
+    $('notice').textContent = e.message
+    $('notice').dataset.failed = 'yes'
+    throw e
+  } finally {
+    running = null
+    $('fit').textContent = 'Train'
+    $('fit').classList.remove('running')
+    $('fit').style.removeProperty('--done')
   }
 }
-function curve(losses, ms) {
-  history = losses
-  readout('loss', losses[0].toFixed(3) + ' → ' + losses.at(-1).toFixed(3))
-  readout('epoch', losses.length - 1, 'of ' + $('epochs').value)
-  readout('elapsed', Math.round(ms))
-  plot()
-}
-function notify(message = 'Training data and font files stay on this device.') {
-  $('notice').textContent = message
+function checkName(name) {
+  if (!/^[A-Za-z0-9_-]{1,48}$/.test(name) || builtIn.includes(name))
+    throw Error(
+      'Choose a unique plugin name using letters, digits, underscores or hyphens',
+    )
 }
 hardware.then(({ backend, adapter }) => {
   $('device').textContent =
     backend === 'webgpu'
-      ? 'WebGPU · ' +
+      ? 'WebGPU on ' +
         adapter.replace('apple', 'Apple').replace('metal-', 'Metal ')
       : adapter
-  if (backend === 'webgpu') $('device').dataset.ready = 'yes'
-  if (backend === 'cpu')
-    $('fit').textContent = 'Fit on CPU and mix into font'
-  if (backend === 'unavailable') $('fit').disabled = true
+  if (backend !== 'webgpu') {
+    $('depth').hidden = true
+  }
+  $('fit').disabled = backend === 'unavailable'
 })
+function prepare(name, chosen, groups, { heads, depth }) {
+  dataset = chosen
+  $('preset').value = curatedFor(groups)?.id ?? ''
+  showClasses(groups)
+  $('name').value = name
+  $('heads').value = String(heads)
+  $('depth').value = depth
+}
+// A run with its own epoch count is a quick one unless a depth is named too.
+const tier = (epochs) => (epochs === undefined ? 'standard' : 'fast')
 async function train({
   name,
   compact = false,
@@ -494,19 +654,11 @@ async function train({
   negativeText,
   classes,
   style = 'highlight',
-  states = 64,
-  epochs = 120,
+  heads = 64,
+  epochs,
+  depth = tier(epochs),
 }) {
-  if (fitting) throw Error('Training is already running')
-  if (
-    !/^[A-Za-z0-9_-]{1,48}$/.test(name) ||
-    recipes.some(([key]) => key === name)
-  )
-    throw Error(
-      'Choose a unique plugin name using letters, digits, underscores or hyphens',
-    )
-  if (!Number.isInteger(epochs) || epochs < 1 || epochs > 500)
-    throw Error('Use 1 to 500 epochs')
+  checkName(name)
   const syntax = !!classes
   if (syntax && (positiveText !== undefined || negativeText !== undefined))
     throw Error(
@@ -521,97 +673,111 @@ async function train({
           .map((k) => [k, classes[k]]),
       )
     : { negative: negativeText, positive: positiveText }
-  const curated = datasets.find(
-    ({ train }) =>
-      Object.keys(train).length === Object.keys(groups).length &&
-      Object.keys(train).every((k) => train[k] === groups[k]),
-  )
+  const curated = curatedFor(groups)
   const validation =
     curated && Object.keys(groups).map((k) => curated.unseen[k])
-  if (curated) dataset = curated
-  $('preset').value = curated?.id ?? ''
-  fields(groups, curated?.captions)
-  $('name').value = name
-  $('states').value = String(states)
-  $('epochs').value = epochs
+  prepare(name, curated ?? { phrases: false }, groups, { heads, depth })
   $('effect').value = style
-  fitting = true
-  $('fit').disabled = true
-  readout('validation', 'Fitting')
-  notify()
-  delete $('notice').dataset.failed
-  try {
-    const result = await fit(
-      { name, groups, style, states, epochs, syntax, validation },
-      curve,
-    )
-    latest = result.plugin
-    models.set(name, latest)
-    curve(result.losses, result.trainMs)
-    if (result.validationCount)
-      readout(
-        'validation',
-        (100 * result.unseenAccuracy).toFixed(1) + '%',
-        result.correct + '/' + result.validationCount,
-      )
-    else readout('validation', 'No holdout')
-    const link = $('export')
-    if (link.href) URL.revokeObjectURL(link.href)
-    link.href = URL.createObjectURL(
-      new Blob([JSON.stringify(latest)], { type: 'application/json' }),
-    )
-    link.download = name + '.json'
-    link.hidden = false
-    const { plugin, losses, ...metrics } = result
-    return {
-      name,
-      pluginName: name,
-      states,
-      initialLoss: losses[0],
-      ...(compact ? metrics : result),
-    }
-  } catch (e) {
-    readout('validation', 'Failed')
-    notify(e.message)
-    $('notice').dataset.failed = 'yes'
-    throw e
-  } finally {
-    fitting = false
-    $('fit').disabled = false
+  const result = await session({ epochs, depth }, (tick) =>
+    fit(
+      { name, groups, style, heads, epochs, depth, syntax, validation },
+      tick,
+    ),
+  )
+  return summary(result, { heads, depth, compact })
+}
+function summary(result, { heads, depth, compact }) {
+  const { plugin, losses, ...metrics } = result
+  return {
+    name: plugin.name,
+    [plugin.version === 4 ? 'contextName' : 'pluginName']: plugin.name,
+    heads,
+    depth,
+    initialLoss: losses[0],
+    ...(compact ? metrics : result),
   }
 }
-async function fitAndMix() {
-  const values = Object.fromEntries(
-    Array.from($('classes').querySelectorAll('textarea'), (e) => [
-      e.name,
-      e.value,
-    ]),
+async function trainContext({
+  name,
+  classes = Object.entries(scope.groups).map(([label, phrases]) => ({
+    label,
+    phrases,
+  })),
+  compact = false,
+  heads = 32,
+  epochs,
+  depth = tier(epochs),
+}) {
+  checkName(name)
+  const groups = {}
+  for (const { label, phrases } of classes) {
+    if (label in groups) throw Error('Use each class label once')
+    if (!/^[A-Za-z][A-Za-z0-9 ]{0,15}$/.test(label))
+      throw Error('Use class labels of 1 to 16 letters, digits and spaces')
+    groups[label] = phrases
+  }
+  const labels = Object.keys(groups)
+  if (labels[0] !== 'plain' || labels.length < 2)
+    throw Error('Put plain first, then at least one flagged class')
+  const curated = curatedFor(groups)
+  prepare(name, curated ?? { phrases: true }, groups, { heads, depth })
+  const result = await session({ epochs, depth }, (tick) =>
+    fitContext(
+      { name, groups, heads, epochs, depth, validation: curated?.unseen },
+      tick,
+    ),
   )
+  return summary(result, { heads, depth, compact })
+}
+async function trainAndCompile() {
+  const values = groupsNow()
+  const labels = Object.keys(values).filter(
+    (k) => values[k].trim() || !syntaxClasses.includes(k),
+  )
+  const options = {
+    name: $('name').value,
+    heads: +$('heads').value,
+    depth: $('depth').value,
+  }
   try {
-    const { plugin } = await train({
-      name: $('name').value,
-      states: +$('states').value,
-      epochs: +$('epochs').value,
-      style: $('effect').value,
-      ...('positive' in values
-        ? { positiveText: values.positive, negativeText: values.negative }
-        : { classes: values }),
-    })
-    const curated = !!$('preset').value
-    if (curated) $('codeshape').checked = 'plain' in values
-    await compile({ plugin })
-    if (curated && !editor.dataset.edited) {
-      editor.value = dataset.sample
-      $('samples').value = ''
-    }
+    const { plugin } = dataset.phrases
+      ? await trainContext({
+          ...options,
+          classes: labels.map((label) => ({ label, phrases: values[label] })),
+        })
+      : await train({
+          ...options,
+          style: $('effect').value,
+          ...('positive' in values
+            ? { positiveText: values.positive, negativeText: values.negative }
+            : {
+                classes: Object.fromEntries(labels.map((k) => [k, values[k]])),
+              }),
+        })
+    if (dataset.sample && !dataset.phrases)
+      $('codeshape').checked = 'plain' in values
+    const trained = $('notice').textContent
+    $('notice').textContent = trained + ', compiling the font'
+    await compile(
+      dataset.phrases
+        ? { context: plugin }
+        : { plugin, sample: flaggedWord(plugin) },
+    )
+    $('notice').textContent = trained + ', font ready'
   } catch (e) {
     announce(e)
   }
 }
-$('fit').onclick = fitAndMix
+const flaggedWord = (model) =>
+  questions.find(({ text }) => classify(model, text))?.text ?? model.name
+$('fit').onclick = () => {
+  if (running) running.stopped = true
+  else trainAndCompile()
+}
+loadDataset(datasets[0].id)
 editor.addEventListener('input', () => {
-  editor.dataset.edited = 'true'
-  $('samples').value = ''
+  texts[view] = editor.value
+  edited[view] = true
 })
 function testText({ text, palette, ss01 }) {
   if (!text.trim())
@@ -620,9 +786,8 @@ function testText({ text, palette, ss01 }) {
     )
   if (!hbFont || $('copy').disabled)
     throw Error('Await geist_factory_compile_megafont before testing text.')
-  editor.value = text
-  $('samples').value = ''
-  editor.dataset.edited = 'true'
+  write(text)
+  edited[view] = true
   if (palette) $('palette').value = palette
   if (ss01 !== undefined) {
     useLine = ss01
@@ -630,9 +795,10 @@ function testText({ text, palette, ss01 }) {
     if (toggle) toggle.pressed = useLine
   }
   restyle()
-  const model = build.model
+  const { model, context } = build
   const labels = model?.classes || ['plain', 'positive']
-  const words = []
+  const words = [],
+    annotations = []
   let cursor = true
   for (const line of text.split('\n')) {
     const buffer = new hb.Buffer()
@@ -644,17 +810,52 @@ function testText({ text, palette, ss01 }) {
       new hb.Feature('ss01', Number(useLine && !!build.sets.ss01)),
     ])
     const glyphs = buffer.getGlyphInfos()
-    const map = new Map(glyphs.map((g) => [g.cluster, g.codepoint]))
+    const map = new Map(),
+      drawn = new Map()
+    for (const { cluster, codepoint } of glyphs) {
+      if (!map.has(cluster)) {
+        map.set(cluster, codepoint)
+        continue
+      }
+      const mark = build.annotations[codepoint]
+      if (!mark) continue
+      const key = cluster + mark.plugin + mark.kind
+      if (!drawn.has(key))
+        drawn.set(key, {
+          ...mark,
+          anchor: line.slice(cluster).match(/^\w+|^./)[0],
+          parts: [],
+        })
+      drawn.get(key).parts.push(mark.text)
+    }
+    // Results chain from right to left, so their last digit comes first.
+    for (const { parts, ...mark } of drawn.values())
+      annotations.push({
+        ...mark,
+        text:
+          mark.kind === 'sprite'
+            ? parts.join(', ')
+            : (mark.kind === 'result' ? parts.reverse() : parts).join(''),
+      })
     cursor &&=
-      glyphs.length === line.length && glyphs.every((g, i) => g.cluster === i)
+      map.size === line.length && [...map.keys()].every((c, i) => c === i)
+    const scopes = context && readScopes(context, line)
     for (const m of line.matchAll(/[A-Za-z]+/g)) {
       const word = m[0],
-        ids = Array.from(word, (_, i) => map.get(m.index + i))
-      const predicted = model ? labels[classify(model, word)] : null
-      const rendered =
-        Object.keys(build.glyphs).find((k) =>
-          ids.every((g, i) => g === build.glyphs[k][word[i]]),
+        ids = Array.from(word, (_, i) => map.get(m.index + i)).map(
+          (g) => build.bold[g] ?? g,
+        )
+      const styled = (forms) =>
+        Object.keys(forms).find((k) =>
+          ids.every((g, i) => g === forms[k][word[i]]),
         ) || 'plain'
+      const inContext = styled(build.contextGlyphs)
+      const sentence = context && {
+        predicted: scopes.get(m.index) ?? 'hidden',
+        rendered: inContext,
+      }
+      const predicted = model ? labels[classify(model, word)] : null
+      const rendered = styled(build.glyphs)
       const overridden =
         rendered === 'plain' &&
         ids.some((g, i) => g !== hbFont.nominalGlyph(word.charCodeAt(i)))
@@ -662,13 +863,21 @@ function testText({ text, palette, ss01 }) {
         word,
         predicted,
         rendered: overridden ? 'earlier plugin' : rendered,
-        verified: overridden || !model ? null : predicted === rendered,
+        ...(sentence && { sentence }),
+        verified:
+          sentence && sentence.predicted !== 'hidden'
+            ? sentence.predicted === sentence.rendered &&
+              (overridden || !model || predicted === rendered)
+            : overridden || !model
+              ? null
+              : predicted === rendered,
         glyphs: ids,
       })
     }
   }
   return {
     words,
+    annotations,
     cursorPreserved: cursor,
     harfbuzz: hb.versionString(),
     palette: $('palette').value,
@@ -676,15 +885,37 @@ function testText({ text, palette, ss01 }) {
     verified: cursor && words.every((w) => w.verified !== false),
   }
 }
-const keys = recipes.map(([key]) => key)
-register(keys, {
+// Follow the same resets as the font. A spoiler hides its text from the network.
+function readScopes(model, line) {
+  const open = $('spoilers').checked
+    ? line.replace(/\|\|.+?\|\|/g, (hidden) => ' '.repeat(hidden.length))
+    : line
+  const found = new Map()
+  for (const clause of open.matchAll(/[^.,;:!?]+/g)) {
+    const spans = [...clause[0].matchAll(/[A-Za-z]+/g)]
+    verdicts(
+      model,
+      spans.map(([word]) => word.toLowerCase()),
+    ).forEach((k, i) =>
+      found.set(clause.index + spans[i].index, model.classes[k]),
+    )
+  }
+  return found
+}
+register(builtIn, {
   list_plugins: async () => {
     const { backend, adapter } = await hardware
     return {
-      plugins: keys,
+      plugins: builtIn,
       trained: [...models.keys()],
       offlineReady: $('offline').dataset.ready === 'yes',
-      activeMix: [...mix(), ...(activePlugin ? [activePlugin.name] : [])],
+      activeMix: [
+        ...mix(),
+        ...['word', 'sentence']
+          .map(active)
+          .filter(Boolean)
+          .map(({ name }) => name),
+      ],
       baseFont: $('base').value,
       baseFonts: ['sans', 'mono', 'custom'],
       customFont: custom?.name,
@@ -696,6 +927,7 @@ register(keys, {
     }
   },
   train_webgpu: train,
+  train_context: trainContext,
   compile_megafont: async (options) => {
     try {
       return await compile(options)
@@ -722,38 +954,69 @@ const presets = {
   voice: { dataset: 'corporate' },
   syntax: { dataset: 'code' },
   legal: { dataset: 'legal' },
+  vm: { mix: machines, sentence: true, text: scope.sample, size: 34 },
+  bionic: {
+    mix: ['bionic', 'codeshape', 'neural_slop'],
+    text: 'Bold openings guide the eye.\nEach word starts bold, however\nlong it is. If API usage is 95%,\nskip the hyperalignment.',
+  },
+  tokens: {
+    mix: ['tokens'],
+    text: 'supercalifragilistic\nEvery word splits into pieces.\nTokenization of 1234567',
+  },
 }
 async function openPreset() {
   const requested = new URLSearchParams(location.search).get('preset')
-  const preset = Object.hasOwn(presets, requested) ? presets[requested] : {}
-  if (preset.mix)
-    for (const [key] of recipes) $(key).checked = preset.mix.includes(key)
-  if (preset.dataset) {
-    $('preset').value = preset.dataset
-    loadDataset()
-    $('tabs').value = 'train'
-    show('train')
-    if ((await hardware).backend !== 'unavailable') await fitAndMix()
-  }
-  if (preset.text) {
-    editor.value = preset.text
-    $('samples').value = ''
+  const preset = Object.hasOwn(presets, requested) ? presets[requested] : null
+  if (preset) {
+    show(preset.dataset ? 'train' : 'studio')
+    if (preset.size) resize(preset.size)
+    if (preset.mix)
+      for (const key of builtIn) $(key).checked = preset.mix.includes(key)
+    $('sentence').checked = !!preset.sentence
+    if (preset.dataset) {
+      loadDataset(preset.dataset)
+      if ((await hardware).backend !== 'unavailable') await trainAndCompile()
+    }
+    if (preset.text) write(preset.text)
   }
   if (!build) await compile()
 }
 openPreset().catch(announce)
 
-offlineReady.then(
+// The Train tab shows the same two runs afterwards.
+async function retrain() {
+  const { train: corpus, style } = datasets.find(({ id }) => id === 'corporate')
+  const quick = { heads: 32, depth: 'fast' }
+  const jargon = await train({
+    name: 'jargon',
+    positiveText: corpus.positive,
+    negativeText: corpus.negative,
+    style,
+    ...quick,
+  })
+  const memory = await trainContext({ name: 'scope', ...quick })
+  const ms = jargon.trainMs + memory.trainMs
+  return {
+    trained: { jargon: jargon.plugin, scope: memory.plugin },
+    summary: {
+      trainMs: ms,
+      jargon: `${jargon.correct}/${jargon.validationCount}`,
+      scope: `${memory.correct}/${memory.validationCount}`,
+      text: `trained in ${(ms / 1000).toFixed(1)} s, unseen accuracy ${percent(jargon.unseenAccuracy)} and ${percent(memory.unseenAccuracy)}`,
+    },
+  }
+}
+const wallReady = hangWall($('wall'), { compileFont, retrain })
+
+Promise.all([offlineReady, wallReady]).then(
   () => {
-    $('offline').textContent = 'Offline Ready'
     $('offline').dataset.ready = 'yes'
     const since = performance.now()
     let requests = 0
     const update = () => {
-      $('network').textContent =
-        (navigator.onLine ? '' : 'Offline · ') +
-        requests +
-        ' requests since ready'
+      $('offline').textContent = navigator.onLine
+        ? 'Works offline'
+        : `Offline, ${requests} requests`
     }
     const observer = new PerformanceObserver((list) => {
       requests += list
@@ -767,7 +1030,7 @@ offlineReady.then(
     update()
   },
   (e) => {
-    $('offline').textContent = 'Cache unavailable'
+    $('offline').textContent = 'Not saved for offline use'
     announce(e)
   },
 )
